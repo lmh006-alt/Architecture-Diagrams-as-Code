@@ -1,0 +1,17 @@
+aws:
+  region: us-east-1
+
+  tags:
+    Project: ArchitectureDiagramsAsCode
+    Owner: LeMinhHoang
+
+  resource_types:
+    - vpc
+    - subnet
+    - internet_gateway
+    - route_table
+    - s3
+
+output:
+  directory: output
+  diagram_format: png

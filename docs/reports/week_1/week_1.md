@@ -370,7 +370,7 @@ Lệnh kiểm thử: `python -m pytest tests/ -v`.
 
 Các bài kiểm thử local sử dụng dữ liệu giả lập.
 
-[Xem ảnh minh chứng 18 – Kết quả Pytest](https://github.com/lmh006-alt/Architecture-Diagrams-as-Code/blob/main/docs/reports/week_1/images/pytest-result.png)
+[Xem ảnh minh chứng 15 – Kết quả Pytest](https://github.com/lmh006-alt/Architecture-Diagrams-as-Code/blob/main/docs/reports/week_1/images/pytest-result.png)
 
 ### 7.2. Kiểm thử trên AWS thực tế
 
@@ -394,7 +394,7 @@ Kết quả thực thi ban đầu:
 - Sinh thành công sơ đồ kiến trúc.
 - Hoàn thành toàn bộ luồng xử lý mà không phát sinh lỗi thực thi.
 
-[Xem ảnh minh chứng 19 – Kết quả CloudShell](https://github.com/lmh006-alt/Architecture-Diagrams-as-Code/blob/main/docs/reports/week_1/images/cloudshell-result.png)
+[Xem ảnh minh chứng 16 – Kết quả CloudShell](https://github.com/lmh006-alt/Architecture-Diagrams-as-Code/blob/main/docs/reports/week_1/images/cloudshell-result.png)
 
 ### 7.3. Kiểm thử khả năng cập nhật sơ đồ
 
@@ -415,6 +415,18 @@ Subnet được sử dụng để kiểm thử:
 Kết quả thêm/xóa được xác nhận qua sơ đồ đầu ra; chương trình được kích hoạt lại thủ công sau mỗi thay đổi.
 
 Kết quả cho thấy chương trình có khả năng nhận diện tài nguyên mới, loại bỏ tài nguyên không còn tồn tại khỏi sơ đồ và cập nhật bố cục theo trạng thái thực tế của hạ tầng.
+
+[Xem ảnh minh chứng 17](https://github.com/lmh006-alt/Architecture-Diagrams-as-Code/blob/main/docs/reports/week_1/images/architecture-initial.png)
+
+*Hình 17: Sơ đồ kiến trúc ban đầu (9 tài nguyên).*
+
+[Xem ảnh minh chứng 18](https://github.com/lmh006-alt/Architecture-Diagrams-as-Code/blob/main/docs/reports/week_1/images/architecture-subnet-added.png)
+
+*Hình 18: Sơ đồ kiến trúc sau khi thêm Subnet (10 tài nguyên).*
+
+[Xem ảnh minh chứng 19](https://github.com/lmh006-alt/Architecture-Diagrams-as-Code/blob/main/docs/reports/week_1/images/architecture-subnet-deleted.png)
+
+*Hình 19: Sơ đồ kiến trúc sau khi xóa Subnet (9 tài nguyên).*
 
 ## 8. Source code
 

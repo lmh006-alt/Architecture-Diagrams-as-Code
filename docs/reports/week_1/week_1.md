@@ -370,7 +370,7 @@ Lệnh kiểm thử: `python -m pytest tests/ -v`.
 
 Các bài kiểm thử local sử dụng dữ liệu giả lập.
 
-[Xem ảnh minh chứng 15 – Kết quả Pytest](https://github.com/lmh006-alt/Architecture-Diagrams-as-Code/blob/main/docs/reports/week_1/images/pytest-result.png)
+[Xem ảnh minh chứng 15 – Kết quả Pytest](https://github.com/lmh006-alt/Architecture-Diagrams-as-Code/blob/main/docs/reports/week_1/images/pytest_result.png)
 
 ### 7.2. Kiểm thử trên AWS thực tế
 

@@ -187,13 +187,15 @@ Các file kết quả được lưu trong thư mục `output/`.
 
 ## 9. Kiểm thử
 
+### 9.1. Kiểm thử trên môi trường local
+
 Chạy toàn bộ các bài kiểm thử:
 
 ```bash
 python -m pytest tests/ -v
 ```
 
-Kết quả kiểm thử trên môi trường local ngày 12/12/2026:
+Kết quả kiểm thử ngày 12/12/2026:
 
 | Module | Số test | Kết quả |
 |---|---:|---|
@@ -203,12 +205,81 @@ Kết quả kiểm thử trên môi trường local ngày 12/12/2026:
 | Diagram Generator | 1 | PASS |
 | Tổng cộng | 9 | PASS |
 
-Các bài kiểm thử hiện tại sử dụng dữ liệu giả lập.
+Thời gian thực thi: 5.53 giây.
+
+Các bài kiểm thử trên môi trường local sử dụng dữ liệu giả lập.
+
+### 9.2. Kiểm thử trên AWS CloudShell
+
+Môi trường triển khai:
+
+- AWS Learner Lab.
+- Region: us-east-1.
+- Hệ điều hành: Amazon Linux 2023.
+- Python: 3.13.18.
+- Graphviz: 2.44.0.
+- Boto3: 1.44.23.
+- Diagrams: 0.25.1.
+
+Cài đặt môi trường và chạy chương trình:
+
+```bash
+bash scripts/setup.sh
+bash scripts/run.sh
+```
+
+Chương trình đã thực hiện thành công toàn bộ luồng xử lý, từ thu thập dữ liệu qua AWS API đến sinh sơ đồ kiến trúc.
+
+Kết quả thu thập ban đầu:
+
+| Loại tài nguyên | Số lượng |
+|---|---:|
+| VPC | 1 |
+| Subnet | 4 |
+| Internet Gateway | 1 |
+| Route Table | 2 |
+| S3 Bucket | 1 |
+| Tổng tài nguyên | 9 |
+| Tổng mối quan hệ | 12 |
+
+### 9.3. Kiểm thử thay đổi hạ tầng
+
+Thực hiện ba kịch bản kiểm thử trên AWS thực tế:
+
+| Kịch bản | Kết quả mong đợi | Kết quả thực tế | Đánh giá |
+|---|---|---|---|
+| Sinh sơ đồ ban đầu | Hiển thị 9 tài nguyên | Hiển thị 9 tài nguyên | PASS |
+| Thêm Private Subnet | Hiển thị 10 tài nguyên | Hiển thị 10 tài nguyên | PASS |
+| Xóa Private Subnet vừa tạo | Trở về 9 tài nguyên | Hiển thị 9 tài nguyên | PASS |
+
+Tài nguyên được sử dụng để kiểm thử thay đổi:
+
+- Tên: diagram-private-3.
+- CIDR: 10.0.5.0/24.
+- Availability Zone: us-east-1b.
+- Project: ArchitectureDiagramsAsCode.
+- Owner: LeMinhHoang.
+
+Sau mỗi lần thay đổi hạ tầng, chương trình được chạy lại mà không chỉnh sửa mã nguồn.
+
+Kết quả cho thấy chương trình có khả năng:
+
+- Thu thập tài nguyên AWS thực tế.
+- Tự động nhận diện tài nguyên mới.
+- Loại bỏ tài nguyên không còn tồn tại khỏi sơ đồ.
+- Xác định mối quan hệ giữa các tài nguyên.
+- Phân nhóm tài nguyên theo VPC và Availability Zone.
+- Điều chỉnh sơ đồ theo trạng thái hạ tầng hiện tại.
+
+### 9.4. Kết luận kiểm thử
+
+Prototype v0.1 đã vượt qua 9 bài kiểm thử local và 3 kịch bản kiểm thử trên AWS thực tế.
+
+Chương trình đáp ứng mục tiêu thu thập tài nguyên và sinh sơ đồ kiến trúc động trong phạm vi năm loại tài nguyên đang hỗ trợ.
 
 
 ## 10. Hạn chế hiện tại
 
-- Chưa xác nhận toàn bộ luồng xử lý trên AWS CloudShell.
 - Chưa hỗ trợ đầy đủ các loại tài nguyên AWS.
 - Bố cục sơ đồ còn phụ thuộc vào Graphviz.
 - Cơ chế lựa chọn loại tài nguyên chưa hoàn thiện.

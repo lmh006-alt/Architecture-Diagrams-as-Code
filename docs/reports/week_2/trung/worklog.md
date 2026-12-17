@@ -65,3 +65,51 @@ Sử dụng ChatGPT hỗ trợ xây dựng module Snapshot, Comparator, dữ li�
 ### Công việc còn lại
 
 Tích hợp với dữ liệu thu thập từ AWS thực tế và lưu trữ kết quả trên S3.
+
+## Mục 6. Lưu trữ kết quả và quản lý phiên bản trên Amazon S3
+
+### Công việc thực hiện
+
+- Xây dựng module `storage.py` sử dụng thư viện Boto3 để tương tác với Amazon S3.
+- Tổ chức lưu trữ dữ liệu theo cấu trúc baseline, latest và history.
+- Xây dựng cơ chế bảo vệ Baseline Snapshot, không ghi đè khi đã tồn tại.
+- Đọc Previous Snapshot từ S3 để phục vụ quá trình so sánh.
+- Bổ sung prefix riêng để kiểm thử mà không ảnh hưởng đến dữ liệu chính của nhóm.
+- Kiểm thử upload, đọc dữ liệu và quản lý phiên bản trên S3 thực tế.
+- Bổ sung 14 bài Unit Test cho module lưu trữ.
+
+### Kết quả đạt được
+
+- Kết nối thành công với AWS Learner Lab tại region us-east-1.
+- Sử dụng bucket architecture-diagrams-471112592917 đã bật S3 Versioning.
+- Upload thành công sơ đồ PNG, Snapshot JSON và báo cáo so sánh.
+- Lưu trữ lịch sử riêng biệt cho từng lần chạy.
+- Đọc lại thành công Previous Snapshot và bảo vệ Baseline.
+- Kiểm tra các phiên bản object trên Amazon S3.
+- Kết quả kiểm thử tổng hợp: 36/36 bài Unit Test thành công.
+
+### Minh chứng
+
+![Kết quả Unit Test S3](images/6.1-pytest.png)
+
+![Trạng thái S3 Versioning](images/6.2-s3-versioning.png)
+
+![Kết quả upload lần đầu](images/6.3-s3-upload.png)
+
+![Kết quả upload lần thứ hai](images/6.4-s3-second-run.png)
+
+![Cấu trúc lưu trữ trên S3](images/6.5-s3-objects.png)
+
+![Lịch sử các lần chạy](images/6.6-s3-history.png)
+
+![Các phiên bản object trên S3](images/6.7-s3-object-versions.png)
+
+![Kết quả kiểm thử tổng hợp](images/6.8-final-pytest.png)
+
+### Khai báo sử dụng AI
+
+Sử dụng ChatGPT hỗ trợ xây dựng module lưu trữ S3, chương trình demo, Unit Test và hướng dẫn kết nối AWS Learner Lab. Sinh viên trực tiếp triển khai, kiểm thử và thu thập minh chứng trên AWS.
+
+### Công việc còn lại
+
+Phối hợp với thành viên phụ trách Resource Collector và Graph Builder để tích hợp các module thành một quy trình hoàn chỉnh. Dữ liệu upload trong quá trình kiểm thử là dữ liệu giả lập, chưa phải kết quả thu thập toàn bộ hạ tầng AWS thực tế.

@@ -21,9 +21,17 @@
 
 Sinh thành công sơ đồ kiến trúc AWS từ dữ liệu giả lập gồm 11 tài nguyên và 9 mối quan hệ. Sơ đồ hiển thị đầy đủ các tài nguyên, thông tin và đường kết nối.
 
+![Sơ đồ kiến trúc sau khi cải tiến](images/4.1-architecture.png)
+
+Bổ sung 4 bài kiểm thử mới và cải tiến bài kiểm thử hiện có. Kết quả 13/13 bài kiểm thử thành công, xác nhận khả năng sinh sơ đồ, lựa chọn icon, phân biệt Public/Private Subnet và xử lý tài nguyên chưa được hỗ trợ.
+
+**Minh chứng:**
+
+![Kết quả kiểm thử](images/4.2-pytest.png)
+
 ### Công việc còn lại
 
-Bổ sung Unit Test cho tài nguyên mới và kiểm thử tích hợp với dữ liệu AWS thực tế.
+Kiểm thử tích hợp chức năng sinh sơ đồ với dữ liệu AWS thực tế
 
 ### Khai báo sử dụng AI
 

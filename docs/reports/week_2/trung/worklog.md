@@ -36,3 +36,32 @@ Kiểm thử tích hợp chức năng sinh sơ đồ với dữ liệu AWS thự
 ### Khai báo sử dụng AI
 
 Sử dụng ChatGPT để hỗ trợ xây dựng mã nguồn, cải thiện bố cục sơ đồ, phân tích lỗi và hướng dẫn kiểm thử. Người thực hiện trực tiếp chỉnh sửa, chạy chương trình và kiểm tra kết quả.
+
+## Mục 5. So sánh Baseline và Previous Snapshot
+
+### Công việc thực hiện
+
+- Xây dựng module `snapshot.py` để tạo, lưu và đọc Snapshot dưới dạng JSON.
+- Xây dựng module `comparator.py` để so sánh Current Snapshot với Baseline và Previous Snapshot.
+- Phát hiện tài nguyên được thêm mới, bị xóa, thay đổi cấu hình và thay đổi mối quan hệ.
+- Xây dựng dữ liệu giả lập và bổ sung 9 bài Unit Test.
+
+### Kết quả đạt được
+
+- Tạo thành công 3 Snapshot và báo cáo `comparison_report.json`.
+- Phát hiện chính xác các thay đổi trên dữ liệu giả lập.
+- Kết quả kiểm thử: 22/22 bài Unit Test thành công.
+
+### Minh chứng
+
+![Kết quả so sánh Snapshot](images/5.1-comparison-demo.png)
+
+![Kết quả Unit Test](images/5.2-pytest.png)
+
+### Khai báo sử dụng AI
+
+Sử dụng ChatGPT hỗ trợ xây dựng module Snapshot, Comparator, dữ liệu giả lập và Unit Test. Sinh viên thực hiện triển khai, chạy thử và kiểm tra kết quả trên môi trường cục bộ.
+
+### Công việc còn lại
+
+Tích hợp với dữ liệu thu thập từ AWS thực tế và lưu trữ kết quả trên S3.

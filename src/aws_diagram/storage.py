@@ -5,7 +5,7 @@ from uuid import uuid4
 
 import boto3
 from botocore.exceptions import ClientError
-
+from aws_diagram.utils import json_serializer
 
 class S3Storage:
 
@@ -70,7 +70,8 @@ class S3Storage:
         body = json.dumps(
             data,
             ensure_ascii=False,
-            indent=2
+            indent=2,
+            default=json_serializer
         ).encode("utf-8")
 
         self.s3.put_object(
@@ -127,7 +128,8 @@ class S3Storage:
                 Body=json.dumps(
                     snapshot,
                     ensure_ascii=False,
-                    indent=2
+                    indent=2,
+                    default=json_serializer
                 ).encode("utf-8"),
                 ContentType="application/json",
                 IfNoneMatch="*"
@@ -157,6 +159,23 @@ class S3Storage:
         comparison_report
     ):
         """Luu ket qua hien tai va lich su."""
+
+        # Kiem tra file so do
+        diagram_path = Path(diagram_path)
+
+        if not diagram_path.is_file():
+            raise FileNotFoundError(
+                f"Diagram file not found: {diagram_path}"
+            )
+
+        # Chuan hoa va kiem tra JSON truoc khi upload
+        snapshot = json.loads(
+            json.dumps(snapshot, default=json_serializer)
+        )
+
+        comparison_report = json.loads(
+            json.dumps(comparison_report, default=json_serializer)
+        )
 
         timestamp = datetime.now(
             timezone.utc

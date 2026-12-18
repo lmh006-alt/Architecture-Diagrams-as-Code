@@ -102,78 +102,79 @@ current_graph = ArchitectureGraph(
 )
 
 
-# 4. Tao va luu Snapshot
-baseline_path = save_snapshot(
-    create_snapshot(baseline_graph),
-    OUTPUT_DIR / "baseline.json"
-)
-
-previous_path = save_snapshot(
-    create_snapshot(previous_graph),
-    OUTPUT_DIR / "previous.json"
-)
-
-current_path = save_snapshot(
-    create_snapshot(current_graph),
-    OUTPUT_DIR / "current.json"
-)
-
-
-# 5. Doc lai Snapshot
-baseline = load_snapshot(baseline_path)
-previous = load_snapshot(previous_path)
-current = load_snapshot(current_path)
-
-
-# 6. So sanh Snapshot
-report = compare_architecture(
-    baseline,
-    previous,
-    current
-)
-
-
-# 7. Luu bao cao
-report_path = OUTPUT_DIR / "comparison_report.json"
-
-with report_path.open("w", encoding="utf-8") as file:
-    json.dump(
-        report,
-        file,
-        ensure_ascii=False,
-        indent=2
+def main():
+    # 4. Tao va luu Snapshot
+    baseline_path = save_snapshot(
+        create_snapshot(baseline_graph),
+        OUTPUT_DIR / "baseline.json"
     )
 
+    previous_path = save_snapshot(
+        create_snapshot(previous_graph),
+        OUTPUT_DIR / "previous.json"
+    )
 
-# 8. Hien thi ket qua
-for title, key in [
-    ("BASELINE COMPARISON", "baseline_comparison"),
-    ("PREVIOUS COMPARISON", "previous_comparison")
-]:
-    result = report[key]
+    current_path = save_snapshot(
+        create_snapshot(current_graph),
+        OUTPUT_DIR / "current.json"
+    )
 
-    print("\n" + "=" * 45)
-    print(title)
-    print("=" * 45)
+    # 5. Doc lai Snapshot
+    baseline = load_snapshot(baseline_path)
+    previous = load_snapshot(previous_path)
+    current = load_snapshot(current_path)
 
-    for name, count in result["summary"].items():
-        print(f"{name}: {count}")
+    # 6. So sanh Snapshot
+    report = compare_architecture(
+        baseline,
+        previous,
+        current
+    )
 
-    print("\nADDED RESOURCES:")
-    for resource in result["resources"]["added"]:
-        print(f"  + {resource['name']}")
+    # 7. Luu bao cao
+    report_path = OUTPUT_DIR / "comparison_report.json"
 
-    print("\nREMOVED RESOURCES:")
-    for resource in result["resources"]["removed"]:
-        print(f"  - {resource['name']}")
+    with report_path.open("w", encoding="utf-8") as file:
+        json.dump(
+            report,
+            file,
+            ensure_ascii=False,
+            indent=2
+        )
 
-    print("\nMODIFIED RESOURCES:")
-    for resource in result["resources"]["modified"]:
-        print(f"  ~ {resource['name']}")
+    # 8. Hien thi ket qua
+    for title, key in [
+        ("BASELINE COMPARISON", "baseline_comparison"),
+        ("PREVIOUS COMPARISON", "previous_comparison")
+    ]:
+        result = report[key]
 
-        for field, change in resource["changes"].items():
-            print(f"    {field}:")
-            print(f"      Before: {change['before']}")
-            print(f"      After:  {change['after']}")
+        print("\n" + "=" * 45)
+        print(title)
+        print("=" * 45)
 
-print("\nReport saved to:", report_path)
+        for name, count in result["summary"].items():
+            print(f"{name}: {count}")
+
+        print("\nADDED RESOURCES:")
+        for resource in result["resources"]["added"]:
+            print(f"  + {resource['name']}")
+
+        print("\nREMOVED RESOURCES:")
+        for resource in result["resources"]["removed"]:
+            print(f"  - {resource['name']}")
+
+        print("\nMODIFIED RESOURCES:")
+        for resource in result["resources"]["modified"]:
+            print(f"  ~ {resource['name']}")
+
+            for field, change in resource["changes"].items():
+                print(f"    {field}:")
+                print(f"      Before: {change['before']}")
+                print(f"      After:  {change['after']}")
+
+    print("\nReport saved to:", report_path)
+
+
+if __name__ == "__main__":
+    main()

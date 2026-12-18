@@ -2,7 +2,7 @@ import json
 from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
-
+from aws_diagram.utils import json_serializer
 from aws_diagram.models import ArchitectureGraph
 
 
@@ -23,7 +23,7 @@ def create_snapshot(graph: ArchitectureGraph) -> dict:
         )
     )
 
-    return {
+    snapshot = {
         "schema_version": "1.0",
         "created_at": datetime.now(timezone.utc).isoformat(),
         "summary": {
@@ -33,6 +33,7 @@ def create_snapshot(graph: ArchitectureGraph) -> dict:
         "resources": resources,
         "relationships": relationships
     }
+    return json.loads(json.dumps(snapshot, default=json_serializer))
 
 
 def save_snapshot(snapshot: dict, file_path) -> Path:
@@ -46,7 +47,8 @@ def save_snapshot(snapshot: dict, file_path) -> Path:
             snapshot,
             file,
             ensure_ascii=False,
-            indent=2
+            indent=2,
+            default=json_serializer
         )
 
     return path

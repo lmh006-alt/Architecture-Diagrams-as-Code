@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from aws_diagram.models import (
     Resource,
     Relationship,
@@ -73,3 +74,35 @@ def test_empty_snapshot():
     assert snapshot["summary"]["total_relationships"] == 0
     assert snapshot["resources"] == []
     assert snapshot["relationships"] == []
+
+def test_snapshot_with_datetime(tmp_path):
+    creation_date = datetime(
+        2026, 12, 18, 10, 30,
+        tzinfo=timezone.utc
+    )
+
+    graph = ArchitectureGraph(
+        resources=[
+            Resource(
+                id="bucket-001",
+                name="test-bucket",
+                type="s3",
+                region="us-east-1",
+                properties={
+                    "CreationDate": creation_date
+                }
+            )
+        ]
+    )
+
+    snapshot = create_snapshot(graph)
+
+    assert snapshot["resources"][0]["properties"][
+        "CreationDate"
+    ] == creation_date.isoformat()
+
+    file_path = tmp_path / "snapshot.json"
+
+    save_snapshot(snapshot, file_path)
+
+    assert load_snapshot(file_path) == snapshot

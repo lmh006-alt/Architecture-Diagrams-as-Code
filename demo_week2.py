@@ -1,9 +1,10 @@
-from src.aws_diagram.models import (
+from aws_diagram.models import (
     Resource,
     Relationship,
     ArchitectureGraph
 )
-from src.aws_diagram.generator import DiagramGenerator
+
+from aws_diagram.generator import DiagramGenerator
 
 
 def resource(id, name, type, **properties):
@@ -92,14 +93,20 @@ graph = ArchitectureGraph(
     relationships=relationships
 )
 
-generator = DiagramGenerator(
-    graph=graph,
-    output_dir="output/demo_week2",
-    diagram_format="png"
-)
 
-result = generator.generate()
+def main():
+    generator = DiagramGenerator(
+        graph=graph,
+        output_dir="output/demo_week2",
+        diagram_format="png"
+    )
 
-print(f"Resources: {len(resources)}")
-print(f"Relationships: {len(relationships)}")
-print(f"Diagram generated: {result}")
+    result = generator.generate()
+
+    print(f"Resources: {len(resources)}")
+    print(f"Relationships: {len(relationships)}")
+    print(f"Diagram generated: {result}")
+
+
+if __name__ == "__main__":
+    main()

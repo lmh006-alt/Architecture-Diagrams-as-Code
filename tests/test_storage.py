@@ -1,7 +1,8 @@
 import json
 from io import BytesIO
 from unittest.mock import Mock
-
+from datetime import datetime, timezone
+import pytest
 from botocore.exceptions import ClientError
 
 from aws_diagram.storage import S3Storage
@@ -294,3 +295,97 @@ def test_download_json_with_prefix():
         Bucket="test-diagram-bucket",
         Key="test-trung/latest/snapshot.json"
     )
+def test_upload_json_with_datetime():
+    storage, client = make_storage()
+
+    creation_date = datetime.now(timezone.utc)
+
+    storage.upload_json(
+        {"CreationDate": creation_date},
+        "latest/snapshot.json"
+    )
+
+    arguments = client.put_object.call_args.kwargs
+
+    assert json.loads(arguments["Body"]) == {
+        "CreationDate": creation_date.isoformat()
+    }
+
+
+def test_save_baseline_with_datetime():
+    storage, client = make_storage()
+
+    creation_date = datetime.now(timezone.utc)
+
+    assert storage.save_baseline({
+        "CreationDate": creation_date
+    }) is True
+
+    arguments = client.put_object.call_args.kwargs
+
+    assert json.loads(arguments["Body"]) == {
+        "CreationDate": creation_date.isoformat()
+    }
+
+
+def test_save_results_with_datetime(tmp_path):
+    storage, client = make_storage()
+
+    diagram_path = tmp_path / "architecture.png"
+    diagram_path.write_bytes(b"test-image")
+
+    creation_date = datetime.now(timezone.utc)
+
+    snapshot = {"CreationDate": creation_date}
+    report = {"modified": 0}
+
+    storage.save_results(
+        diagram_path,
+        snapshot,
+        report
+    )
+
+    assert client.upload_file.call_count == 2
+    assert client.put_object.call_count == 4
+
+    arguments = client.put_object.call_args.kwargs
+
+    assert json.loads(arguments["Body"]) == {
+        "CreationDate": creation_date.isoformat()
+    }
+
+
+def test_save_results_missing_diagram(tmp_path):
+    storage, client = make_storage()
+
+    diagram_path = tmp_path / "missing.png"
+
+    with pytest.raises(FileNotFoundError):
+        storage.save_results(
+            diagram_path,
+            {"resources": []},
+            {"modified": 0}
+        )
+
+    client.upload_file.assert_not_called()
+    client.put_object.assert_not_called()
+
+
+def test_save_results_invalid_json(tmp_path):
+    storage, client = make_storage()
+
+    diagram_path = tmp_path / "architecture.png"
+    diagram_path.write_bytes(b"test-image")
+
+    snapshot = {"resources": []}
+    report = {"invalid": object()}
+
+    with pytest.raises(TypeError):
+        storage.save_results(
+            diagram_path,
+            snapshot,
+            report
+        )
+
+    client.upload_file.assert_not_called()
+    client.put_object.assert_not_called()

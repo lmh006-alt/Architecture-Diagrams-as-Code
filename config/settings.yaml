@@ -11,7 +11,15 @@ aws:
     - internet_gateway
     - route_table
     - s3
+    - ec2
+    - alb
+    - rds
+    - lambda
 
 output:
   directory: output
   diagram_format: png
+
+storage:
+  bucket: architecture-diagrams-471112592917
+  prefix: architecture

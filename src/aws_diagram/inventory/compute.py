@@ -34,12 +34,14 @@ class ComputeCollector:
         self,
         ec2_client,
         lambda_client,
-        tags: dict[str, str]
+        tags: dict[str, str],
+        tagging_client
     ) -> None:
 
         self.ec2 = ec2_client
         self.lambda_client = lambda_client
         self.tags = tags
+        self.tagging = tagging_client
 
         self.filters = [
             {
@@ -91,42 +93,57 @@ class ComputeCollector:
         return instances
 
     def collect_functions(self) -> list[dict[str, Any]]:
-        """Thu thap Lambda Function theo Tags."""
+        """Thu thap Lambda qua Resource Groups Tagging API."""
 
         functions = []
 
+        tag_filters = [
+            {
+                "Key": key,
+                "Values": [value]
+            }
+            for key, value in self.tags.items()
+        ]
+
         try:
-            paginator = self.lambda_client.get_paginator(
-                "list_functions"
+            paginator = self.tagging.get_paginator(
+                "get_resources"
             )
 
-            for page in paginator.paginate():
+            for page in paginator.paginate(
+                ResourceTypeFilters=["lambda:function"],
+                TagFilters=tag_filters
+            ):
+                for resource in page.get(
+                    "ResourceTagMappingList", []
+                ):
+                    arn = resource["ResourceARN"]
 
-                for function in page.get("Functions", []):
+                    function_tags = {
+                        tag["Key"]: tag["Value"]
+                        for tag in resource.get("Tags", [])
+                    }
 
-                    arn = function["FunctionArn"]
-
-                    response = self.lambda_client.list_tags(
-                        Resource=arn
-                    )
-
-                    function_tags = response.get("Tags", {})
-
-                    matched = all(
+                    if not all(
                         function_tags.get(key) == value
                         for key, value in self.tags.items()
+                    ):
+                        continue
+
+                    function = (
+                        self.lambda_client.get_function_configuration(
+                            FunctionName=arn
+                        )
                     )
 
-                    if matched:
+                    selected = self.select_fields(
+                        function,
+                        self.LAMBDA_FIELDS
+                    )
 
-                        selected = self.select_fields(
-                            function,
-                            self.LAMBDA_FIELDS
-                        )
+                    selected["Tags"] = function_tags
 
-                        selected["Tags"] = function_tags
-
-                        functions.append(selected)
+                    functions.append(selected)
 
         except (ClientError, BotoCoreError) as e:
             raise RuntimeError(

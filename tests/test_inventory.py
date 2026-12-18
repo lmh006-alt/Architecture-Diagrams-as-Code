@@ -140,7 +140,8 @@ def test_collect_ec2_instances():
     collector = ComputeCollector(
         ec2,
         lambda_client,
-        TAGS
+        TAGS,
+        MagicMock()
     )
 
     result = collector.collect_instances()
@@ -164,52 +165,62 @@ def test_collect_ec2_instances():
 
 
 def test_collect_lambda_functions():
-
     ec2 = MagicMock()
     lambda_client = MagicMock()
-
-    lambda_client.get_paginator.return_value.paginate.return_value = [
-        {
-            "Functions": [
-                {
-                    "FunctionArn": "arn:lambda:function-001",
-                    "FunctionName": "function-001",
-                    "Runtime": "python3.12"
-                },
-                {
-                    "FunctionArn": "arn:lambda:function-002",
-                    "FunctionName": "function-002",
-                    "Runtime": "python3.12"
-                }
-            ]
-        }
+    tagging = MagicMock()
+    arn = "arn:lambda:function-001"
+    tagging.get_paginator.return_value.paginate.return_value = [
+        {"ResourceTagMappingList": [{
+            "ResourceARN": arn,
+            "Tags": [{"Key": k, "Value": v} for k, v in TAGS.items()]
+        }]},
+        {"ResourceTagMappingList": [{
+            "ResourceARN": "arn:lambda:function-002",
+            "Tags": [{"Key": "Project", "Value": "OtherProject"}]
+        }]}
     ]
-
-    lambda_client.list_tags.side_effect = [
-        {
-            "Tags": TAGS
-        },
-        {
-            "Tags": {
-                "Project": "OtherProject"
-            }
-        }
-    ]
-
-    collector = ComputeCollector(
-        ec2,
-        lambda_client,
-        TAGS
-    )
-
-    result = collector.collect_functions()
-
+    lambda_client.get_function_configuration.return_value = {
+        "FunctionArn": arn,
+        "FunctionName": "function-001",
+        "Runtime": "python3.12"
+    }
+    result = ComputeCollector(ec2, lambda_client, TAGS, tagging).collect_functions()
     assert len(result) == 1
     assert result[0]["FunctionName"] == "function-001"
     assert result[0]["Runtime"] == "python3.12"
     assert result[0]["Tags"] == TAGS
+    tagging.get_paginator.assert_called_once_with("get_resources")
+    tagging.get_paginator.return_value.paginate.assert_called_once_with(
+        ResourceTypeFilters=["lambda:function"],
+        TagFilters=[{"Key": k, "Values": [v]} for k, v in TAGS.items()]
+    )
+    lambda_client.get_function_configuration.assert_called_once_with(FunctionName=arn)
+    lambda_client.list_tags.assert_not_called()
 
-    assert lambda_client.list_tags.call_count == 2
+
+def test_lambda_does_not_access_system_functions():
+    client = MagicMock()
+    tagging = MagicMock()
+    tags = {**TAGS, "Owner": "LeMinhHoang"}
+    arn = "arn:lambda:diagram-test-lambda"
+    tagging.get_paginator.return_value.paginate.return_value = [
+        {"ResourceTagMappingList": [{
+            "ResourceARN": arn,
+            "Tags": [{"Key": k, "Value": v} for k, v in tags.items()]
+        }]}
+    ]
+    client.get_function_configuration.return_value = {"FunctionArn": arn}
+    client.list_tags.side_effect = AssertionError("Unexpected ListTags call")
+    client.get_paginator.side_effect = AssertionError("Unexpected Lambda enumeration")
+    result = ComputeCollector(MagicMock(), client, tags, tagging).collect_functions()
+    assert result == [{"FunctionArn": arn, "Tags": tags}]
+    tagging.get_paginator.return_value.paginate.assert_called_once_with(
+        ResourceTypeFilters=["lambda:function"],
+        TagFilters=[{"Key": k, "Values": [v]} for k, v in tags.items()]
+    )
+    client.get_function_configuration.assert_called_once_with(FunctionName=arn)
+    client.list_tags.assert_not_called()
+    client.get_paginator.assert_not_called()
 
 
 def test_collect_load_balancers():
@@ -471,7 +482,7 @@ def test_inventory_collector(mock_client):
 
     assert result["db_instances"][0]["DBInstanceArn"] == "arn:rds:001"
 
-    assert mock_client.call_count == 5
+    assert mock_client.call_count == 6
 
 # ==================== DATA MINIMIZATION ====================
 
@@ -490,7 +501,7 @@ def test_ec2_sensitive_fields():
             "KeyName": "test-key"
         }]}]}
     ]
-    result = ComputeCollector(ec2, MagicMock(), TAGS).collect_instances()
+    result = ComputeCollector(ec2, MagicMock(), TAGS, MagicMock()).collect_instances()
     assert result == [{
         "InstanceId": "i-001",
         "InstanceType": "t3.micro",
@@ -501,18 +512,22 @@ def test_ec2_sensitive_fields():
 
 def test_lambda_sensitive_fields():
     client = MagicMock()
-    client.get_paginator.return_value.paginate.return_value = [
-        {"Functions": [{
-            "FunctionArn": "arn:lambda:001",
-            "FunctionName": "test-function",
-            "Runtime": "python3.12",
-            "VpcConfig": {"VpcId": "vpc-001", "SubnetIds": ["subnet-001"]},
-            "Environment": {"Variables": {"API_KEY": "dummy-secret"}},
-            "Role": "arn:iam:example-role"
+    tagging = MagicMock()
+    tagging.get_paginator.return_value.paginate.return_value = [
+        {"ResourceTagMappingList": [{
+            "ResourceARN": "arn:lambda:001",
+            "Tags": [{"Key": k, "Value": v} for k, v in TAGS.items()]
         }]}
     ]
-    client.list_tags.return_value = {"Tags": TAGS}
-    result = ComputeCollector(MagicMock(), client, TAGS).collect_functions()
+    client.get_function_configuration.return_value = {
+        "FunctionArn": "arn:lambda:001",
+        "FunctionName": "test-function",
+        "Runtime": "python3.12",
+        "VpcConfig": {"VpcId": "vpc-001", "SubnetIds": ["subnet-001"]},
+        "Environment": {"Variables": {"API_KEY": "dummy-secret"}},
+        "Role": "arn:iam:example-role"
+    }
+    result = ComputeCollector(MagicMock(), client, TAGS, tagging).collect_functions()
     assert result == [{
         "FunctionArn": "arn:lambda:001",
         "FunctionName": "test-function",

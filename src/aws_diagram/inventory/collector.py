@@ -28,6 +28,11 @@ class InventoryCollector:
         self.elbv2 = boto3.client("elbv2", region_name=region)
         self.rds = boto3.client("rds", region_name=region)
 
+        self.tagging = boto3.client(
+            "resourcegroupstaggingapi",
+            region_name=region
+        )
+
         # Khoi tao cac Collector
         self.network = NetworkCollector(self.ec2, tags)
 
@@ -36,7 +41,10 @@ class InventoryCollector:
         )
 
         self.compute = ComputeCollector(
-            self.ec2, self.lambda_client, tags
+            self.ec2,
+            self.lambda_client,
+            tags,
+            self.tagging
         )
 
         self.load_balancer = LoadBalancerCollector(

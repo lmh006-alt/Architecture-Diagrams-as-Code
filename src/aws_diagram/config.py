@@ -14,7 +14,11 @@ SUPPORTED_RESOURCE_TYPES = {
     "subnet",
     "internet_gateway",
     "route_table",
-    "s3"
+    "s3",
+    "ec2",
+    "alb",
+    "rds",
+    "lambda"
 }
 
 SUPPORTED_FORMATS = {
@@ -30,18 +34,16 @@ def validate_config(config: dict[str, Any]) -> None:
     output = config.get("output")
 
     if not isinstance(aws, dict):
-        raise ValueError("Missing or invalid 'aws' configuration")
+        raise ValueError("Missing or invalid aws configuration")
 
     if not isinstance(output, dict):
-        raise ValueError("Missing or invalid 'output' configuration")
+        raise ValueError("Missing or invalid output configuration")
 
-    # Kiểm tra Region
     region = aws.get("region")
 
     if region not in SUPPORTED_REGIONS:
         raise ValueError(f"Unsupported AWS region: {region}")
 
-    # Kiểm tra Tags
     tags = aws.get("tags")
 
     if not isinstance(tags, dict) or not tags:
@@ -51,7 +53,6 @@ def validate_config(config: dict[str, Any]) -> None:
         if not isinstance(key, str) or not isinstance(value, str):
             raise ValueError("Tag keys and values must be strings")
 
-    # Kiểm tra loại tài nguyên
     resource_types = aws.get("resource_types")
 
     if not isinstance(resource_types, list) or not resource_types:
@@ -63,13 +64,11 @@ def validate_config(config: dict[str, Any]) -> None:
                 f"Unsupported resource type: {resource_type}"
             )
 
-    # Kiểm tra thư mục đầu ra
     directory = output.get("directory")
 
     if not isinstance(directory, str) or not directory.strip():
         raise ValueError("Invalid output directory")
 
-    # Kiểm tra định dạng sơ đồ
     diagram_format = output.get("diagram_format")
 
     if diagram_format not in SUPPORTED_FORMATS:
@@ -79,17 +78,17 @@ def validate_config(config: dict[str, Any]) -> None:
 
 
 def load_config(
-    config_path: str = "config/settings.yaml"
+    path: str | Path = "config/settings.yaml"
 ) -> dict[str, Any]:
 
-    path = Path(config_path)
+    config_path = Path(path)
 
-    if not path.is_file():
+    if not config_path.is_file():
         raise FileNotFoundError(
-            f"Config file not found: {path}"
+            f"Configuration file not found: {config_path}"
         )
 
-    with path.open("r", encoding="utf-8") as file:
+    with config_path.open("r", encoding="utf-8") as file:
         config = yaml.safe_load(file)
 
     if not isinstance(config, dict):

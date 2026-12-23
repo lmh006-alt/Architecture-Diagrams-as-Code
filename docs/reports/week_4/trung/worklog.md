@@ -401,3 +401,142 @@ Hoàn thành kiểm thử các trường hợp ngoại lệ và xác định đ�
 ### 7. Khai báo sử dụng AI
 
 Sử dụng ChatGPT để hỗ trợ rà soát mã nguồn, đề xuất các trường hợp ngoại lệ, xây dựng Regression Test, phân tích nguyên nhân lỗi và tổng hợp tài liệu kỹ thuật. Sinh viên trực tiếp thực hiện kiểm thử, xác nhận kết quả và lưu ảnh minh chứng.
+
+## Nhiệm vụ 4: Sửa lỗi, tối ưu và hoàn thiện mã nguồn
+
+**Ngày thực hiện:** 23/12/2026
+
+### 4.1. Mục tiêu
+
+- Khắc phục ba lỗi phát hiện trong quá trình kiểm thử nhiệm vụ 2 và nhiệm vụ 3.
+- Đảm bảo các thay đổi không ảnh hưởng đến chức năng hiện có.
+- Triển khai phiên bản Lambda đã sửa lỗi và kiểm thử trên môi trường AWS.
+- Bảo toàn Baseline và khả năng khôi phục phiên bản triển khai trước đó.
+
+### 4.2. Nội dung sửa lỗi
+
+| Mã lỗi | Nguyên nhân | Giải pháp |
+|---|---|---|
+| BUG-01 | Thứ tự phần tử trong danh sách Associations của Route Table thay đổi, gây phát hiện sai thay đổi hạ tầng. | Chuẩn hóa thứ tự Associations trước khi so sánh thuộc tính. |
+| BUG-02 | Lambda không xử lý trường hợp detail có giá trị null. | Kiểm tra kiểu dữ liệu của detail và bỏ qua sự kiện không hợp lệ. |
+| BUG-03 | Lambda không xử lý trường hợp configurationItem có giá trị null. | Kiểm tra kiểu dữ liệu của configurationItem và bỏ qua sự kiện không hợp lệ. |
+
+Các file mã nguồn được chỉnh sửa:
+
+- `src/aws_diagram/comparator.py`
+- `lambda_function.py`
+
+Việc chuẩn hóa chỉ áp dụng cho danh sách Associations của Route Table, không thay đổi thứ tự các danh sách khác hoặc dữ liệu snapshot gốc.
+
+### 4.3. Kiểm thử mã nguồn sau khi sửa lỗi
+
+| Nội dung kiểm thử | Kết quả |
+|---|---|
+| Comparator | 13/13 passed |
+| Lambda handler | 20/20 passed |
+| Toàn bộ bộ kiểm thử trước khi sửa | 155 passed, 3 failed |
+| Toàn bộ bộ kiểm thử sau khi sửa | 158 passed, 0 failed |
+
+![Kiểm thử Comparator sau khi sửa lỗi](images/4.1-comparator-regression-after-fix.png)
+
+![Kiểm thử Lambda sau khi sửa lỗi](images/4.2-lambda-exception-tests-after-fix.png)
+
+![Kết quả toàn bộ bộ kiểm thử](images/4.3-full-test-suite-after-fix.png)
+
+### 4.4. Chuẩn bị và triển khai Lambda
+
+Kiểm tra mã SHA-256 của Lambda đang hoạt động và đối chiếu với gói triển khai tuần 3.
+
+![Phiên bản Lambda trước khi cập nhật](images/4.4-lambda-version-before-update.png)
+
+Tạo gói triển khai `architecture-lambda-week4.zip` từ gói tuần 3, chỉ thay thế hai file mã nguồn đã sửa lỗi. Giữ nguyên các thư viện phụ thuộc, Graphviz và cấu hình font chữ.
+
+Kiểm tra tính toàn vẹn của gói ZIP và đối chiếu nội dung hai file mã nguồn.
+
+![Kiểm tra gói triển khai](images/4.5-lambda-deployment-package-validation.png)
+
+Upload gói triển khai mới lên S3 tại:
+
+`deployment/architecture-lambda-week4.zip`
+
+![Gói triển khai trên S3](images/4.6-week4-deployment-package-s3.png)
+
+Sau khi thống nhất với thành viên Lê Minh Hoàng, tiến hành cập nhật Lambda `diagram-test-lambda`. Sử dụng RevisionId để tránh ghi đè phiên bản nếu cấu hình Lambda bị thay đổi trong quá trình triển khai.
+
+Kết quả triển khai:
+
+- State: Active.
+- LastUpdateStatus: Successful.
+- Runtime: Python 3.12.
+- Gói triển khai tuần 3 được giữ lại để rollback khi cần thiết.
+
+![Kết quả triển khai Lambda](images/4.7-lambda-week4-deployment-success.png)
+
+Xác minh mã SHA-256 của gói triển khai mới trùng khớp với phiên bản Lambda đang hoạt động.
+
+![Xác minh phiên bản Lambda mới](images/4.8-lambda-week4-code-hash-verification.png)
+
+### 4.5. Kiểm thử trên môi trường AWS
+
+Thực hiện kiểm thử trực tiếp Lambda bằng hai sự kiện giả lập không hợp lệ.
+
+| Trường hợp | Kết quả |
+|---|---|
+| detail = null | skipped |
+| configurationItem = null | skipped |
+
+Lambda bỏ qua sự kiện không hợp lệ thay vì phát sinh lỗi.
+
+![Kiểm thử sự kiện không hợp lệ](images/4.9-lambda-invalid-event-tests.png)
+
+Tiếp tục thực hiện hai lần gọi Lambda liên tiếp bằng sự kiện hợp lệ, không chủ động thay đổi hạ tầng. Cả hai lần đều thực thi thành công.
+
+![Kiểm thử pipeline sau khi sửa lỗi](images/4.10-pipeline-regression-after-fix.png)
+
+Kiểm tra báo cáo so sánh snapshot mới nhất trên S3.
+
+| Chỉ số | Kết quả |
+|---|---:|
+| Added | 0 |
+| Removed | 0 |
+| Modified | 0 |
+| Unchanged | 14 |
+| Added relationships | 0 |
+| Removed relationships | 0 |
+
+![Kết quả so sánh snapshot sau khi sửa lỗi](images/4.11-snapshot-comparison-after-fix.png)
+
+Kết quả cho thấy không còn phát hiện thay đổi giả trong lần kiểm thử này.
+
+### 4.6. Kiểm tra tính toàn vẹn của Baseline
+
+Sau khi triển khai và kiểm thử Lambda, kiểm tra thông tin Baseline trên S3.
+
+| Thuộc tính | Giá trị |
+|---|---|
+| ETag | 25234fbce62b69503b126222e14f5f0f |
+| LastModified | 2026-12-18T07:02:34+00:00 |
+| Size | 19790 bytes |
+| VersionId | xiRkpiO1hi9H3IWLm5dHUo..gP1BE1he |
+
+ETag, thời gian chỉnh sửa và kích thước khớp với thông tin Baseline trước khi triển khai.
+
+![Kiểm tra Baseline sau khi triển khai](images/4.12-baseline-after-week4-deployment.png)
+
+### 4.7. Đánh giá kết quả và giới hạn
+
+- Khắc phục thành công ba lỗi được phát hiện trong quá trình kiểm thử.
+- Toàn bộ 158 test case đều vượt qua kiểm thử.
+- Lambda phiên bản mới được triển khai và kiểm thử thành công trên AWS.
+- Báo cáo so sánh không ghi nhận thay đổi tài nguyên hoặc quan hệ trong lần kiểm thử cuối.
+- Không thực hiện khởi tạo lại Baseline.
+- Kiểm thử hồi quy bằng unit test xác nhận việc đảo thứ tự Associations không gây phát hiện thay đổi giả. Tuy nhiên, chưa xác nhận AWS thực sự đảo thứ tự Associations trong hai lần chạy thực tế sau khi sửa lỗi.
+- Kiểm thử trên AWS sử dụng phương thức gọi Lambda trực tiếp bằng sự kiện giả lập, chưa kiểm thử lại toàn bộ luồng AWS Config → EventBridge → Lambda.
+- Chưa kiểm thử các trường hợp thực thi đồng thời.
+- Cần kiểm thử lại toàn bộ mã nguồn sau khi tích hợp các thay đổi của thành viên còn lại.
+
+### 4.8. Khai báo sử dụng AI
+
+Sử dụng ChatGPT để hỗ trợ phân tích nguyên nhân lỗi, đề xuất giải pháp sửa mã nguồn, xây dựng test case, hướng dẫn đóng gói và triển khai Lambda, đối chiếu kết quả kiểm thử và soạn thảo worklog.
+
+Sinh viên trực tiếp thực hiện chỉnh sửa mã nguồn, chạy kiểm thử, triển khai trên AWS, kiểm tra kết quả và thu thập ảnh minh chứng.

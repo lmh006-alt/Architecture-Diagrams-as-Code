@@ -301,3 +301,103 @@ Kết quả xác nhận phiên bản Baseline hiện tại được giữ nguyê
 - **Kiểm chứng:** Sinh viên trực tiếp thực hiện kiểm thử trên AWS Learner Lab, kiểm tra kết quả S3, CloudWatch Logs và lưu ảnh minh chứng.
 
 **Trạng thái nhiệm vụ: Hoàn thành kiểm thử độ ổn định; lỗi phát hiện được chuyển sang nhiệm vụ 3 và 4 để xử lý.**
+
+## Nhiệm vụ 3 – Kiểm thử các trường hợp ngoại lệ và xử lý lỗi
+
+**Ngày thực hiện:** 23/12/2026.
+
+### 1. Mục tiêu
+
+- Kiểm tra khả năng xử lý các trường hợp ngoại lệ của hệ thống.
+- Tái hiện lỗi False Positive phát hiện trong quá trình kiểm thử độ ổn định ở nhiệm vụ 2.
+- Kiểm tra khả năng xử lý sự kiện không hợp lệ của Lambda.
+- Kiểm tra cơ chế bảo vệ Baseline và xử lý lỗi S3.
+- Đảm bảo Pipeline dừng thực thi khi một giai đoạn xảy ra lỗi.
+
+### 2. Nội dung thực hiện
+
+#### 2.1. Kiểm thử Comparator
+
+Bổ sung file `tests/test_comparator_regression.py` gồm 7 test nhằm kiểm tra việc thay đổi thứ tự Associations, thêm, xóa và thay đổi cấu hình Route Table.
+
+Kết quả: 6 passed, 1 failed.
+
+Phát hiện Comparator báo thay đổi tài nguyên khi thứ tự phần tử trong danh sách Associations thay đổi mặc dù nội dung cấu hình không thay đổi.
+
+![Kiểm thử Comparator trước khi sửa lỗi](images/3.1-comparator-regression-before-fix.png)
+
+#### 2.2. Kiểm thử Lambda
+
+Bổ sung file `tests/test_lambda_exceptions.py` gồm 10 test, tập trung vào sự kiện thiếu dữ liệu, lỗi truy cập S3, lỗi cấu hình và môi trường Graphviz.
+
+Kết quả: 8 passed, 2 failed.
+
+Phát hiện Lambda phát sinh AttributeError khi trường `detail` hoặc `configurationItem` có giá trị None.
+
+![Kiểm thử ngoại lệ Lambda](images/3.2-lambda-exception-tests-before-fix.png)
+
+#### 2.3. Kiểm thử S3 Storage
+
+Bổ sung file `tests/test_storage_exceptions.py` gồm 9 test để kiểm tra lỗi quyền truy cập, dữ liệu JSON không hợp lệ, lỗi mã hóa, Versioning bị tạm ngưng và lỗi trong quá trình upload.
+
+Kết quả: 9 passed, 0 failed.
+
+Hệ thống truyền lỗi phù hợp và không tiếp tục cập nhật Snapshot Latest khi các thao tác lưu trữ trước đó thất bại.
+
+![Kiểm thử ngoại lệ S3 Storage](images/3.3-storage-exception-tests.png)
+
+#### 2.4. Kiểm thử Pipeline
+
+Bổ sung file `tests/test_pipeline_exceptions.py` gồm 8 test để kiểm tra lỗi tại từng giai đoạn thực thi, trạng thái Versioning và cơ chế bảo vệ Baseline.
+
+Kết quả: 8 passed, 0 failed.
+
+Pipeline dừng thực thi khi một giai đoạn xảy ra lỗi, không tiếp tục thực hiện các giai đoạn phía sau và không tự ý khởi tạo Baseline.
+
+![Kiểm thử ngoại lệ Pipeline](images/3.4-pipeline-exception-tests.png)
+
+### 3. Tổng hợp kết quả
+
+| Nhóm kiểm thử | Tổng số test | Passed | Failed |
+|---|---:|---:|---:|
+| Comparator Regression | 7 | 6 | 1 |
+| Lambda Exceptions | 10 | 8 | 2 |
+| S3 Storage Exceptions | 9 | 9 | 0 |
+| Pipeline Exceptions | 8 | 8 | 0 |
+| Tổng cộng | 34 | 31 | 3 |
+
+Sau khi bổ sung 34 test mới, tổng số test của dự án tăng từ 124 lên 158.
+
+Kết quả kiểm thử toàn bộ dự án:
+
+- Tổng số test: 158.
+- Thành công: 155.
+- Thất bại: 3.
+- Tỷ lệ thành công: 98,10%.
+
+![Kết quả kiểm thử toàn bộ dự án trước khi sửa lỗi](images/3.5-full-test-suite-before-fix.png)
+
+### 4. Các lỗi cần khắc phục
+
+| Mã lỗi | Thành phần | Mô tả |
+|---|---|---|
+| BUG-01 | Comparator | Phát hiện thay đổi giả khi đảo thứ tự Route Table Associations. |
+| BUG-02 | Lambda | Phát sinh AttributeError khi detail có giá trị None. |
+| BUG-03 | Lambda | Phát sinh AttributeError khi configurationItem có giá trị None. |
+
+Các lỗi trên sẽ được xử lý trong nhiệm vụ 4.
+
+### 5. Hạn chế
+
+- Các trường hợp ngoại lệ AWS được mô phỏng bằng Mock, chưa thực hiện gây lỗi trực tiếp trên môi trường AWS.
+- Quá trình lưu nhiều file lên S3 chưa đảm bảo tính nguyên tử. Một số file có thể được lưu thành công trước khi thao tác tiếp theo thất bại.
+- Chưa kiểm thử các trường hợp Lambda thực thi đồng thời.
+- Chưa commit bộ kiểm thử mới do còn 3 test thất bại cần được xử lý.
+
+### 6. Kết luận
+
+Hoàn thành kiểm thử các trường hợp ngoại lệ và xác định được ba lỗi cần khắc phục. Các kết quả kiểm thử là cơ sở để sửa lỗi, tối ưu và hoàn thiện mã nguồn trong nhiệm vụ tiếp theo.
+
+### 7. Khai báo sử dụng AI
+
+Sử dụng ChatGPT để hỗ trợ rà soát mã nguồn, đề xuất các trường hợp ngoại lệ, xây dựng Regression Test, phân tích nguyên nhân lỗi và tổng hợp tài liệu kỹ thuật. Sinh viên trực tiếp thực hiện kiểm thử, xác nhận kết quả và lưu ảnh minh chứng.

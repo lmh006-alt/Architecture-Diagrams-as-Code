@@ -92,11 +92,21 @@ def lambda_handler(event, context):
 
     detail = event.get("detail", {})
 
+    if not isinstance(detail, dict):
+        logger.warning("Skipped: invalid event detail")
+        return {"status": "skipped"}
+
     if detail.get("messageType") != "ConfigurationItemChangeNotification":
         logger.info("Skipped: unsupported message type")
         return {"status": "skipped"}
 
     item = detail.get("configurationItem", {})
+
+    if not isinstance(item, dict):
+        logger.warning(
+            "Skipped: invalid configuration item"
+        )
+        return {"status": "skipped"}
 
     try:
         if not belongs_to_project(item, config):

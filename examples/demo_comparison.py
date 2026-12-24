@@ -1,19 +1,19 @@
 import json
 from pathlib import Path
 
-from aws_diagram.models import (
+from aws_diagram.core.models import (
     Resource,
     Relationship,
     ArchitectureGraph
 )
 
-from aws_diagram.snapshot import (
+from aws_diagram.tracking.snapshot import (
     create_snapshot,
     save_snapshot,
     load_snapshot
 )
 
-from aws_diagram.comparator import compare_architecture
+from aws_diagram.tracking.comparator import compare_architecture
 
 
 OUTPUT_DIR = Path("output/demo_comparison")

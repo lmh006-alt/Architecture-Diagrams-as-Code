@@ -1,10 +1,10 @@
-from aws_diagram.models import (
+from aws_diagram.core.models import (
     Resource,
     Relationship,
     ArchitectureGraph
 )
 
-from aws_diagram.generator import DiagramGenerator
+from aws_diagram.diagram.generator import DiagramGenerator
 
 
 def resource(id, name, type, **properties):

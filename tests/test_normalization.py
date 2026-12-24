@@ -1,4 +1,4 @@
-from aws_diagram.normalizer import ResourceNormalizer
+from aws_diagram.core.normalizer import ResourceNormalizer
 
 
 # ==================== WEEK 1 ====================

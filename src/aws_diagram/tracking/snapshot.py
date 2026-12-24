@@ -3,7 +3,7 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 from aws_diagram.utils import json_serializer
-from aws_diagram.models import ArchitectureGraph
+from aws_diagram.core.models import ArchitectureGraph
 
 
 def create_snapshot(graph: ArchitectureGraph) -> dict:

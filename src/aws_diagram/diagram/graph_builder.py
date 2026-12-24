@@ -1,4 +1,4 @@
-from .models import Resource, Relationship, ArchitectureGraph
+from ..core.models import Resource, Relationship, ArchitectureGraph
 
 
 class GraphBuilder:

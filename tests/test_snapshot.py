@@ -1,11 +1,11 @@
 from datetime import datetime, timezone
-from aws_diagram.models import (
+from aws_diagram.core.models import (
     Resource,
     Relationship,
     ArchitectureGraph
 )
 
-from aws_diagram.snapshot import (
+from aws_diagram.tracking.snapshot import (
     create_snapshot,
     save_snapshot,
     load_snapshot

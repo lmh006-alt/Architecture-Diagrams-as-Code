@@ -2,17 +2,16 @@ import argparse
 import json
 from pathlib import Path
 
-from aws_diagram.storage import S3Storage
-from aws_diagram.snapshot import create_snapshot, save_snapshot
-from aws_diagram.comparator import compare_architecture
-from aws_diagram.generator import DiagramGenerator
+from aws_diagram.storage.storage import S3Storage
+from aws_diagram.tracking.snapshot import create_snapshot, save_snapshot
+from aws_diagram.tracking.comparator import compare_architecture
+from aws_diagram.diagram.generator import DiagramGenerator
 from aws_diagram.utils import save_json
 
-from demo_comparison import (
-    baseline_graph,
-    previous_graph,
-    current_graph
-)
+if __package__:
+    from .demo_comparison import baseline_graph, previous_graph, current_graph
+else:
+    from demo_comparison import baseline_graph, previous_graph, current_graph
 
 
 BUCKET_NAME = "architecture-diagrams-471112592917"
@@ -111,7 +110,7 @@ def main():
         print_comparison(report)
 
         print("\nTo upload results to S3:")
-        print("python demo_s3.py --upload")
+        print("python -m examples.demo_s3 --upload")
 
         return
 

@@ -65,17 +65,36 @@ Architecture-Diagrams-as-Code/
 ├── src/
 │   └── aws_diagram/
 │       ├── __init__.py
-│       ├── inventory/
+│       ├── core/
 │       │   ├── __init__.py
+│       │   ├── models.py
+│       │   └── normalizer.py
+│       ├── diagram/
+│       │   ├── __init__.py
+│       │   ├── generator.py
+│       │   └── graph_builder.py
+│       ├── inventory/
 │       │   ├── collector.py
+│       │   ├── compute.py
+│       │   ├── database.py
+│       │   ├── load_balancer.py
 │       │   ├── network.py
 │       │   └── storage.py
-│       ├── normalizer.py
-│       ├── graph_builder.py
-│       ├── generator.py
-│       ├── models.py
+│       ├── storage/
+│       │   ├── __init__.py
+│       │   └── storage.py
+│       ├── tracking/
+│       │   ├── __init__.py
+│       │   ├── comparator.py
+│       │   └── snapshot.py
 │       ├── config.py
+│       ├── pipeline.py
 │       └── utils.py
+├── examples/
+│   ├── __init__.py
+│   ├── demo_comparison.py
+│   ├── demo_s3.py
+│   └── demo_week2.py
 ├── config/
 │   └── settings.yaml
 ├── scripts/
@@ -146,6 +165,18 @@ Hoặc chạy trực tiếp sau khi kích hoạt môi trường Python:
 ```bash
 python main.py
 ```
+
+### 7.4. Chạy demo
+
+Sau khi kích hoạt môi trường Python, chạy từ thư mục gốc của dự án để lưu kết quả vào `output/`.
+
+```bash
+python -m examples.demo_week2
+python -m examples.demo_comparison
+python -m examples.demo_s3
+```
+
+Demo S3 chỉ tải kết quả lên AWS khi có cờ `--upload`.
 
 ## 8. Kết quả đầu ra
 

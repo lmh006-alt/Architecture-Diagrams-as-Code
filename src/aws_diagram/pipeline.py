@@ -1,12 +1,12 @@
 from pathlib import Path
 
 from aws_diagram.inventory.collector import InventoryCollector
-from aws_diagram.normalizer import ResourceNormalizer
-from aws_diagram.graph_builder import GraphBuilder
-from aws_diagram.generator import DiagramGenerator
-from aws_diagram.snapshot import create_snapshot, save_snapshot
-from aws_diagram.comparator import compare_architecture
-from aws_diagram.storage import S3Storage
+from aws_diagram.core.normalizer import ResourceNormalizer
+from aws_diagram.diagram.graph_builder import GraphBuilder
+from aws_diagram.diagram.generator import DiagramGenerator
+from aws_diagram.tracking.snapshot import create_snapshot, save_snapshot
+from aws_diagram.tracking.comparator import compare_architecture
+from aws_diagram.storage.storage import S3Storage
 from aws_diagram.utils import save_json
 
 

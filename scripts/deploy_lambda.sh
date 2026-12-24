@@ -64,7 +64,7 @@ rollback() {
         die "Unexpected third-party code change. Refusing to overwrite it"
     log "Restoring previous Lambda code"
     update_code "$backup_key" "$revision"
-    lambda wait function-updated-v2
+    cli lambda wait function-updated --function-name "$function_name"
     verify_code "$old_hash"
     log "Rollback verified"
 }
@@ -185,7 +185,7 @@ if [[ $original == ENABLED ]]; then set_rule disable-rule DISABLED; fi
 log "Updating $function_name and waiting for completion"
 updating=1
 update_code "$new_key" "$revision"
-lambda wait function-updated-v2
+cli lambda wait function-updated --function-name "$function_name"
 verify_code "$new_hash"
 invoke_test skipped "$work/invalid.json"
 invoke_test success "$work/valid.json"

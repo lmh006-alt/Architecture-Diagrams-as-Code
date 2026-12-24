@@ -29,7 +29,7 @@ Thành viên 2: Nguyễn Quốc Trung – MSSV: 24110364
 
 Hoàng kiểm thử đổi tên EC2 từ `diagram-ec2-1` thành `diagram-ec2-1-test`. Trong lần thử đầu, Comparator ghi nhận thêm sai khác giả tại Route Table do thứ tự danh sách Associations thay đổi. Nhóm tích hợp bản sửa lỗi chuẩn hóa thứ tự của Trung và kiểm thử lại trên AWS.
 
-Hoàng mở rộng `tracking/comparator.py` bằng hàm `compare_fields()`, bổ sung trường `detailed_changes` cho phép xác định đường dẫn thuộc tính, giá trị trước/sau và loại thay đổi; giữ nguyên trường `changes` để tương thích. Bổ sung 8 bài Unit Test trong `tests/test_comparator_detailed.py`.
+Hoàng mở rộng `tracking/comparator.py` bằng hàm `compare_fields()`, bổ sung trường `detailed_changes` cho phép xác định đường dẫn thuộc tính, giá trị trước/sau và loại thay đổi; giữ nguyên trường `changes` để tương thích. Bổ sung 8 bài Unit Test trong `tests/tracking/test_comparator_detailed.py`.
 
 **Kết quả kiểm thử tại prefix riêng `week3-hoang/`:**
 

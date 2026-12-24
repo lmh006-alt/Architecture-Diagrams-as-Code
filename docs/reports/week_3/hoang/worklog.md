@@ -105,7 +105,7 @@ Không còn ghi nhận thay đổi giả do đảo thứ tự Route Table Associ
 - Bổ sung trường `detailed_changes` trong báo cáo JSON với giá trị `before`, `after` và `change_type` (added, removed hoặc modified).
 - Giữ nguyên trường `changes` cũ để tương thích với cấu trúc báo cáo hiện tại.
 - Giữ lại cơ chế chuẩn hóa Route Table Associations của Trung trước khi so sánh.
-- Bổ sung 8 bài kiểm thử trong `tests/test_comparator_detailed.py`, bao gồm thêm, xóa, sửa thuộc tính, dictionary lồng nhau, danh sách, giá trị không đổi và các trường hợp thay đổi thuộc tính tài nguyên.
+- Bổ sung 8 bài kiểm thử trong `tests/tracking/test_comparator_detailed.py`, bao gồm thêm, xóa, sửa thuộc tính, dictionary lồng nhau, danh sách, giá trị không đổi và các trường hợp thay đổi thuộc tính tài nguyên.
 
 ### Kết quả đạt được
 

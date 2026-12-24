@@ -540,3 +540,127 @@ ETag, thời gian chỉnh sửa và kích thước khớp với thông tin Basel
 Sử dụng ChatGPT để hỗ trợ phân tích nguyên nhân lỗi, đề xuất giải pháp sửa mã nguồn, xây dựng test case, hướng dẫn đóng gói và triển khai Lambda, đối chiếu kết quả kiểm thử và soạn thảo worklog.
 
 Sinh viên trực tiếp thực hiện chỉnh sửa mã nguồn, chạy kiểm thử, triển khai trên AWS, kiểm tra kết quả và thu thập ảnh minh chứng.
+
+## Nhiệm vụ 5: Hoàn thiện README và tài liệu hướng dẫn triển khai
+
+**Ngày thực hiện:** 24/12/2026
+
+### 5.1. Mục tiêu
+
+- Cập nhật README phù hợp với các chức năng đã triển khai.
+- Chuẩn hóa yêu cầu môi trường phát triển và kiểm thử.
+- Hoàn thiện tài liệu hướng dẫn cài đặt, sử dụng và triển khai hệ thống trên AWS.
+- Hỗ trợ quá trình bàn giao, bảo trì và chuẩn bị demo cuối kỳ.
+
+### 5.2. Rà soát tài liệu hiện tại
+
+Tiến hành rà soát cấu trúc thư mục, mã nguồn, các file cấu hình, script cài đặt và tài liệu triển khai từ các tuần trước.
+
+README ban đầu chủ yếu mô tả chức năng của tuần 1, chưa cập nhật đầy đủ các chức năng quản lý snapshot, so sánh kiến trúc, lưu trữ S3 và tự động thực thi pipeline trên AWS.
+
+Ngoài ra, yêu cầu phiên bản Python trong pyproject.toml chưa thống nhất với script setup.sh và môi trường AWS Lambda.
+
+### 5.3. Chuẩn hóa môi trường phát triển
+
+Thực hiện các thay đổi:
+
+- Cập nhật yêu cầu Python trong pyproject.toml từ 3.9 trở lên thành 3.12 trở lên.
+- Tạo file requirements-dev.txt để quản lý dependency phục vụ phát triển và đo độ bao phủ mã nguồn.
+- Bổ sung pytest-cov vào môi trường phát triển.
+- Giữ nguyên logic xử lý của hệ thống và các thư viện triển khai Lambda.
+
+Sau khi cập nhật, thực hiện cài đặt package và chạy lại toàn bộ bộ kiểm thử.
+
+| Chỉ số | Kết quả |
+|---|---:|
+| Tổng số test case | 158 |
+| Passed | 158 |
+| Failed | 0 |
+| Thời gian kiểm thử | 3,36 giây |
+| Tổng số câu lệnh được đo | 887 |
+| Số câu lệnh chưa được bao phủ | 27 |
+| Statement coverage | 97% |
+
+![Kiểm tra môi trường phát triển](images/5.1-development-environment-verification.png)
+
+### 5.4. Hoàn thiện README
+
+Cập nhật file README.md với các nội dung:
+
+- Giới thiệu dự án và thông tin nhóm.
+- Chức năng chính và công nghệ sử dụng.
+- Danh sách chín loại tài nguyên AWS được hỗ trợ.
+- Sơ đồ Architecture Pipeline và luồng tự động thực thi.
+- Cấu trúc thư mục mã nguồn.
+- Hướng dẫn cài đặt trên Windows và AWS CloudShell.
+- Hướng dẫn cấu hình và sử dụng tham số dòng lệnh.
+- Quản lý Baseline, Previous Snapshot và S3 Versioning.
+- Cấu hình triển khai tự động trên AWS.
+- Kết quả kiểm thử và độ bao phủ mã nguồn.
+- Giới hạn hiện tại và định hướng phát triển.
+- Liên kết đến các tài liệu kỹ thuật và báo cáo tiến độ.
+
+![README sau khi cập nhật](images/5.2-readme-updated-preview.png)
+
+### 5.5. Hoàn thiện tài liệu triển khai AWS
+
+Tạo tài liệu docs/guides/aws-deployment.md để tổng hợp quy trình triển khai và vận hành hệ thống.
+
+Tài liệu bao gồm:
+
+- Kiến trúc triển khai trên AWS.
+- Cấu hình Amazon S3 và Versioning.
+- Cấu hình AWS Config và Delivery Channel.
+- Chuẩn bị Baseline.
+- Đóng gói và triển khai AWS Lambda.
+- Cấu hình Amazon EventBridge và quyền gọi Lambda.
+- Giám sát bằng Amazon CloudWatch.
+- Kiểm thử sau triển khai.
+- Quy trình cập nhật mã nguồn và xác minh SHA-256.
+- Sử dụng RevisionId để hạn chế xung đột khi cập nhật.
+- Hướng dẫn rollback phiên bản Lambda.
+- Xử lý lỗi thường gặp.
+- Bảo mật và quản lý chi phí.
+
+Giữ nguyên tài liệu triển khai tuần 3 để bảo toàn lịch sử phát triển và minh chứng thực hiện.
+
+![Tài liệu hướng dẫn triển khai AWS](images/5.3-aws-deployment-guide-preview.png)
+
+### 5.6. Rà soát tài liệu
+
+Thực hiện kiểm tra:
+
+- Hiển thị tiếng Việt bằng UTF-8.
+- Định dạng tiêu đề, bảng biểu và các đoạn mã Markdown.
+- Liên kết giữa README và tài liệu triển khai.
+- Sự tồn tại của các file Markdown được tham chiếu.
+- Các thay đổi mã nguồn và tài liệu bằng Git.
+
+![Kiểm tra tài liệu và đường dẫn](images/5.4-documentation-validation.png)
+
+### 5.7. Kết quả thực hiện
+
+| Hạng mục | Kết quả |
+|---|---|
+| Chuẩn hóa yêu cầu Python | Hoàn thành |
+| Dependency kiểm thử | Hoàn thành |
+| README.md | Hoàn thành |
+| Hướng dẫn cài đặt Windows và CloudShell | Hoàn thành |
+| Hướng dẫn triển khai AWS | Hoàn thành |
+| Hướng dẫn cập nhật và rollback Lambda | Hoàn thành |
+| Kiểm thử môi trường phát triển | 158/158 passed |
+| Statement coverage | 97% |
+
+### 5.8. Giới hạn
+
+- Tài liệu được xây dựng dựa trên phiên bản mã nguồn hiện tại của nhánh week4-trung.
+- Cần rà soát lại README sau khi tích hợp toàn bộ mã nguồn của nhóm.
+- Quy trình triển khai được tổng hợp từ các lần thực hiện trước, chưa kiểm thử lại toàn bộ quá trình thiết lập từ đầu trên một môi trường AWS mới.
+- Quy trình rollback được mô tả trong tài liệu nhưng chưa thực hiện kiểm thử rollback thực tế.
+- Chưa tự động hóa hoàn toàn quy trình đóng gói và triển khai Lambda.
+
+### 5.9. Khai báo sử dụng AI
+
+Sử dụng ChatGPT hỗ trợ rà soát cấu trúc dự án, chuẩn hóa cấu hình môi trường phát triển, tổng hợp README, xây dựng tài liệu hướng dẫn triển khai AWS và soạn thảo worklog.
+
+Sinh viên trực tiếp chỉnh sửa file, cài đặt thư viện, chạy kiểm thử, kiểm tra tài liệu và thu thập ảnh minh chứng.

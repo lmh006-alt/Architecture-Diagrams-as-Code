@@ -1,3 +1,6 @@
+import json
+
+
 def resource_key(resource: dict) -> tuple:
     """Xác định duy nhất một tài nguyên."""
 
@@ -16,6 +19,32 @@ def relationship_key(relationship: dict) -> tuple:
         relationship["target_id"],
         relationship["type"]
     )
+
+
+def normalize_properties(resource_type, properties):
+    """Chuẩn hóa thuộc tính không phụ thuộc thứ tự."""
+
+    if resource_type != "route_table":
+        return properties
+
+    if not isinstance(properties, dict):
+        return properties
+
+    normalized = properties.copy()
+
+    associations = normalized.get("Associations")
+
+    if isinstance(associations, list):
+        normalized["Associations"] = sorted(
+            associations,
+            key=lambda item: json.dumps(
+                item,
+                sort_keys=True,
+                ensure_ascii=False
+            )
+        )
+
+    return normalized
 
 
 def compare_snapshots(old_snapshot: dict, new_snapshot: dict) -> dict:
@@ -59,7 +88,21 @@ def compare_snapshots(old_snapshot: dict, new_snapshot: dict) -> dict:
             old_value = old_resource.get(field)
             new_value = new_resource.get(field)
 
-            if old_value != new_value:
+            old_compare = old_value
+            new_compare = new_value
+
+            if field == "properties":
+                old_compare = normalize_properties(
+                    old_resource["type"],
+                    old_value
+                )
+
+                new_compare = normalize_properties(
+                    new_resource["type"],
+                    new_value
+                )
+
+            if old_compare != new_compare:
                 changes[field] = {
                     "before": old_value,
                     "after": new_value

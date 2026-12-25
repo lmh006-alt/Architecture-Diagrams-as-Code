@@ -748,3 +748,120 @@ Việc triển khai và kiểm thử thực tế phiên bản tích hợp trên 
 Sử dụng ChatGPT hỗ trợ phân tích lịch sử Git, hướng dẫn xử lý xung đột README, tổng hợp số liệu kiểm thử và chuẩn hóa báo cáo kỹ thuật.
 
 Sinh viên trực tiếp thực hiện các thao tác Git, kiểm thử mã nguồn, kiểm tra tài liệu và thu thập ảnh minh chứng.
+
+## 7. Phối hợp chuẩn bị và kiểm tra demo
+
+**Ngày thực hiện:** 25/12/2026.
+
+**Người thực hiện:** Nguyễn Quốc Trung – 24110364.
+
+### 7.1. Xây dựng kịch bản demo
+
+- Xây dựng kịch bản trình diễn toàn bộ luồng xử lý tự động của hệ thống.
+- Lựa chọn thay đổi Tag Name của EC2 làm tình huống kiểm thử có chủ đích.
+- Xác định các nội dung cần trình bày: sơ đồ kiến trúc, snapshot, Baseline Comparison, Previous Comparison và Detailed Changes.
+- Chuẩn bị phương án khôi phục tài nguyên sau kiểm thử.
+
+### 7.2. Kiểm tra môi trường triển khai
+
+- Kiểm tra mã nguồn tích hợp tại commit `c151015` trên nhánh `week4-trung`.
+- Sử dụng Git worktree riêng trong CloudShell để không ảnh hưởng đến thư mục làm việc của thành viên khác.
+- Kiểm tra môi trường Python, Docker và dung lượng lưu trữ.
+- Xác minh AWS Config, EventBridge và Lambda đang hoạt động.
+- Kiểm tra S3 Versioning và ghi nhận thông tin Baseline trước triển khai.
+
+### 7.3. Đóng gói và triển khai Lambda tự động
+
+- Sử dụng script `scripts/build_lambda.sh` để đóng gói mã nguồn tích hợp.
+- Kiểm tra khả năng import thư viện, hoạt động của Graphviz và sinh ảnh PNG.
+- Gói ZIP có dung lượng 85.543.866 bytes, dung lượng giải nén 150.342.434 bytes, nằm trong giới hạn cho phép của AWS Lambda.
+- Xác minh tính toàn vẹn và SHA-256 của gói triển khai.
+- Sử dụng script `scripts/deploy_lambda.sh` để triển khai Lambda.
+- Kiểm tra trạng thái Lambda và EventBridge sau triển khai.
+- Cơ chế rollback có trong script nhưng chưa được kiểm thử bằng tình huống triển khai thất bại có chủ đích.
+
+### 7.4. Kiểm thử End-to-End
+
+Thay đổi Tag Name của EC2 `i-0b51b5dc3b142d071` từ `diagram-ec2-1` thành `diagram-ec2-1-week4-demo`.
+
+AWS Config ghi nhận thay đổi và EventBridge kích hoạt Lambda tự động mà không cần thực thi pipeline thủ công.
+
+Kết quả:
+
+- Thu thập 14 tài nguyên và 24 quan hệ.
+- Hoàn thành đầy đủ 5 giai đoạn của pipeline.
+- Thời gian thực thi Lambda: 3357,93 ms.
+- Bộ nhớ sử dụng tối đa: 195 MB trên 1024 MB.
+- Baseline Comparison: 4 Modified, 10 Unchanged.
+- Previous Comparison: 1 Modified, 13 Unchanged.
+- Không phát sinh tài nguyên hoặc quan hệ được thêm mới hay xóa bỏ.
+
+### 7.5. Xác minh kết quả và khôi phục tài nguyên
+
+- Kiểm tra đầy đủ ba file `architecture.png`, `snapshot.json` và `comparison_report.json` trong thư mục History trên S3.
+- Xác minh chức năng Detailed Changes ghi nhận chính xác thuộc tính `name` và `tags.Name` của EC2.
+- Khôi phục Tag Name về giá trị ban đầu `diagram-ec2-1`.
+- Kiểm tra lịch sử AWS Config và CloudWatch Logs sau khi khôi phục.
+- Ghi nhận hai lượt thực thi Lambda gần đồng thời, cả hai đều hoàn thành thành công.
+- Previous Comparison sau khôi phục ghi nhận 3 tài nguyên thay đổi, bao gồm thuộc tính TargetGroups, Name, Tag Name và trạng thái EC2.
+- Chưa xác định nguyên nhân cụ thể của thay đổi TargetGroups và hai lượt thực thi gần đồng thời.
+- Kiểm tra ETag, LastModified, ContentLength và VersionId của Baseline, xác nhận Baseline được bảo toàn.
+
+### 7.6. Hoàn thiện tài liệu hướng dẫn demo
+
+- Tạo tài liệu [demo-guide.md](demo-guide.md).
+- Tổng hợp kịch bản demo, các bước triển khai, kết quả kiểm thử và những lưu ý khi trình bày.
+- Bổ sung các ảnh minh chứng từ quá trình kiểm thử thực tế.
+- Kiểm tra khả năng hiển thị tài liệu Markdown và liên kết ảnh.
+
+### 7.7. Rà soát chi phí AWS
+
+| Nội dung | Kết quả |
+|---|---:|
+| Tổng ngân sách | 50 USD |
+| Chi phí đã sử dụng | 9,40 USD |
+| Ngân sách còn lại | 40,60 USD |
+| Tỷ lệ sử dụng | 18,8% |
+
+Chi phí trên là chi phí tích lũy của môi trường AWS Academy Learner Lab dùng chung tại thời điểm kiểm tra ngày 25/12/2026.
+
+Giữ lại các tài nguyên cần thiết phục vụ buổi demo cuối kỳ. Không xóa tài nguyên dùng chung khi chưa thống nhất với thành viên còn lại.
+
+### Kết quả đạt được
+
+- Đóng gói và triển khai thành công phiên bản mã nguồn tích hợp.
+- Kiểm thử thành công luồng xử lý tự động trên môi trường AWS thực tế.
+- Xác minh chức năng so sánh chi tiết thuộc tính tài nguyên.
+- Khôi phục tài nguyên kiểm thử và bảo toàn Baseline.
+- Hoàn thiện tài liệu hướng dẫn demo.
+- Thu thập 19 ảnh minh chứng.
+- Rà soát chi phí và ngân sách AWS.
+
+### Minh chứng
+
+- [7.1 – Kiểm tra môi trường triển khai](images/7.1-deployment-environment-verification.png)
+- [7.2 – Kiểm tra dịch vụ AWS](images/7.2-aws-services-before-deployment.png)
+- [7.3 – S3 và Baseline trước triển khai](images/7.3-s3-baseline-before-deployment.png)
+- [7.4 – Đóng gói Lambda](images/7.4-automated-lambda-build-success.png)
+- [7.5 – Kiểm tra tính toàn vẹn gói ZIP](images/7.5-lambda-package-integrity-verification.png)
+- [7.6 – Triển khai Lambda](images/7.6-automated-lambda-deployment-success.png)
+- [7.7 – Xác minh sau triển khai](images/7.7-lambda-post-deployment-verification.png)
+- [7.8 – Trạng thái trước kiểm thử](images/7.8-e2e-before-resource-change.png)
+- [7.9 – Thay đổi Tag EC2](images/7.9-intentional-ec2-tag-change.png)
+- [7.10 – Lambda thực thi tự động](images/7.10-e2e-automatic-lambda-execution.png)
+- [7.11 – Kết quả History trên S3](images/7.11-e2e-s3-history-results.png)
+- [7.12 – So sánh chi tiết thuộc tính](images/7.12-e2e-detailed-property-changes.png)
+- [7.13 – Khôi phục Tag EC2](images/7.13-ec2-original-tag-restored.png)
+- [7.14 – Lịch sử AWS Config](images/7.14-aws-config-resource-change-history.png)
+- [7.15 – Lambda thực thi sau khôi phục](images/7.15-e2e-restoration-lambda-execution.png)
+- [7.16 – Chi tiết thay đổi sau khôi phục](images/7.16-restoration-detailed-property-changes.png)
+- [7.17 – Bảo toàn Baseline](images/7.17-baseline-preservation-verification.png)
+- [7.18 – Tài liệu hướng dẫn demo](images/7.18-demo-guide-preview.png)
+- [7.19 – Rà soát ngân sách AWS](images/7.19-aws-budget-review.png)
+
+### Khai báo sử dụng AI
+
+- **Công cụ:** ChatGPT.
+- **Mục đích:** Hỗ trợ xây dựng kịch bản demo, hướng dẫn sử dụng AWS CLI, phân tích CloudWatch Logs, kiểm tra kết quả so sánh snapshot và hỗ trợ soạn thảo tài liệu kỹ thuật.
+- **Phạm vi:** Hỗ trợ hướng dẫn, phân tích kết quả và trình bày tài liệu; không thay thế quá trình triển khai và kiểm thử thực tế.
+- **Kiểm chứng:** Sinh viên trực tiếp thực hiện các lệnh trên CloudShell, kiểm tra kết quả AWS, thu thập ảnh minh chứng và đối chiếu thông tin trước khi đưa vào báo cáo.

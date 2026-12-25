@@ -664,3 +664,87 @@ Thực hiện kiểm tra:
 Sử dụng ChatGPT hỗ trợ rà soát cấu trúc dự án, chuẩn hóa cấu hình môi trường phát triển, tổng hợp README, xây dựng tài liệu hướng dẫn triển khai AWS và soạn thảo worklog.
 
 Sinh viên trực tiếp chỉnh sửa file, cài đặt thư viện, chạy kiểm thử, kiểm tra tài liệu và thu thập ảnh minh chứng.
+
+## Nhiệm vụ 6: Tổng hợp kết quả kiểm thử và nội dung kỹ thuật cho báo cáo
+
+**Ngày thực hiện:** 25/12/2026.
+
+### 6.1. Mục tiêu
+
+- Tổng hợp kết quả kiểm thử mã nguồn và kiểm thử thực tế trên AWS.
+- Tổng hợp các lỗi đã phát hiện, nguyên nhân và giải pháp khắc phục.
+- Đồng bộ mã nguồn mới nhất của hai thành viên.
+- Hoàn thiện nội dung kỹ thuật phục vụ báo cáo cuối kỳ.
+
+### 6.2. Tích hợp mã nguồn
+
+Kiểm tra lịch sử Git và xác nhận các nhiệm vụ 1–4 của Trung đã được tích hợp vào nhánh main.
+
+Thực hiện:
+
+- Tạo nhánh dự phòng trước khi merge.
+- Đồng bộ origin/main vào week4-trung.
+- Xử lý xung đột README.md.
+- Hợp nhất tài liệu của hai thành viên.
+- Cập nhật package theo cấu trúc mã nguồn mới.
+- Chạy lại toàn bộ bộ kiểm thử.
+
+| Chỉ số | Trước tích hợp | Sau tích hợp |
+|---|---:|---:|
+| Tổng số test | 158 | 166 |
+| Passed | 158 | 166 |
+| Failed | 0 | 0 |
+| Statement coverage | 97% | 97% |
+
+![Kết quả kiểm thử sau tích hợp](images/6.1-integrated-code-test-results.png)
+
+Thực hiện merge commit và đồng bộ nhánh week4-trung lên GitHub thành công.
+
+**Commit:** 07a3182.
+
+![Kết quả đồng bộ mã nguồn](images/6.2-integrated-branch-verification.png)
+
+### 6.3. Tổng hợp báo cáo kỹ thuật
+
+Tạo file technical-summary.md để tổng hợp các nội dung:
+
+- Tổng quan kiến trúc và luồng xử lý hệ thống.
+- Môi trường phát triển và kiểm thử.
+- Quá trình mở rộng bộ kiểm thử.
+- Kết quả kiểm thử sau tích hợp.
+- Đánh giá độ ổn định và hiệu năng Lambda.
+- Kiểm tra kết quả lưu trữ trên S3.
+- Kiểm tra tính toàn vẹn Baseline.
+- Tổng hợp kiểm thử ngoại lệ.
+- Phân tích ba lỗi và giải pháp khắc phục.
+- Kết quả kiểm thử hồi quy trên AWS.
+- Tổng hợp tài liệu kỹ thuật và các commit chính.
+- Đánh giá kết quả, hạn chế và hướng phát triển.
+
+[Tài liệu tổng hợp kỹ thuật tuần 4](technical-summary.md).
+
+![Báo cáo tổng hợp kỹ thuật](images/6.3-technical-summary-preview.png)
+
+### 6.4. Kết quả thực hiện
+
+| Hạng mục | Kết quả |
+|---|---|
+| Tích hợp mã nguồn | Thành công |
+| Xử lý xung đột README | Hoàn thành |
+| Kiểm thử sau tích hợp | 166/166 passed |
+| Statement coverage | 97% |
+| Tổng hợp kết quả kiểm thử AWS | Hoàn thành |
+| Tổng hợp lỗi và giải pháp | Hoàn thành |
+| Báo cáo tổng hợp kỹ thuật | Hoàn thành |
+
+### 6.5. Giới hạn
+
+Kết quả kiểm thử AWS được tổng hợp từ các đợt kiểm thử trước đó. Phiên bản mã nguồn mới nhất sau tích hợp mới được xác nhận thông qua bộ kiểm thử local.
+
+Việc triển khai và kiểm thử thực tế phiên bản tích hợp trên AWS sẽ được thực hiện trong nhiệm vụ 7.
+
+### 6.6. Khai báo sử dụng AI
+
+Sử dụng ChatGPT hỗ trợ phân tích lịch sử Git, hướng dẫn xử lý xung đột README, tổng hợp số liệu kiểm thử và chuẩn hóa báo cáo kỹ thuật.
+
+Sinh viên trực tiếp thực hiện các thao tác Git, kiểm thử mã nguồn, kiểm tra tài liệu và thu thập ảnh minh chứng.

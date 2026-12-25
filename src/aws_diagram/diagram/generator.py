@@ -16,7 +16,7 @@ from diagrams.aws.compute import EC2, Lambda
 from diagrams.aws.network import ALB
 from diagrams.aws.database import RDS
 from diagrams.aws.general import General
-from .models import Resource, ArchitectureGraph
+from ..core.models import Resource, ArchitectureGraph
 
 
 ICON_MAPPING = {

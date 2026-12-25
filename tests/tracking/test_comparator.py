@@ -1,12 +1,12 @@
-from aws_diagram.models import (
+from aws_diagram.core.models import (
     Resource,
     Relationship,
     ArchitectureGraph
 )
 
-from aws_diagram.snapshot import create_snapshot
+from aws_diagram.tracking.snapshot import create_snapshot
 
-from aws_diagram.comparator import (
+from aws_diagram.tracking.comparator import (
     compare_snapshots,
     compare_architecture
 )

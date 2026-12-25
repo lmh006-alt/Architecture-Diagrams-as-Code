@@ -1,5 +1,5 @@
-from aws_diagram.models import Resource, Relationship
-from aws_diagram.graph_builder import GraphBuilder
+from aws_diagram.core.models import Resource, Relationship
+from aws_diagram.diagram.graph_builder import GraphBuilder
 
 
 # ==================== WEEK 1 ====================

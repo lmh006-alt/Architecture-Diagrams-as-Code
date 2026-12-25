@@ -29,9 +29,9 @@
 
 | File kiểm thử bổ sung | Số test |
 |---|---:|
-| `tests/test_pipeline_extended.py` | 11 |
-| `tests/test_config.py` | 23 |
-| `tests/test_utils.py` | 12 |
+| `tests/pipeline/test_pipeline_extended.py` | 11 |
+| `tests/core/test_config.py` | 23 |
+| `tests/core/test_utils.py` | 12 |
 | Tổng cộng | 46 |
 
 ### 1.3. Nội dung kiểm thử bổ sung
@@ -318,7 +318,7 @@ Kết quả xác nhận phiên bản Baseline hiện tại được giữ nguyê
 
 #### 2.1. Kiểm thử Comparator
 
-Bổ sung file `tests/test_comparator_regression.py` gồm 7 test nhằm kiểm tra việc thay đổi thứ tự Associations, thêm, xóa và thay đổi cấu hình Route Table.
+Bổ sung file `tests/tracking/test_comparator_regression.py` gồm 7 test nhằm kiểm tra việc thay đổi thứ tự Associations, thêm, xóa và thay đổi cấu hình Route Table.
 
 Kết quả: 6 passed, 1 failed.
 
@@ -328,7 +328,7 @@ Phát hiện Comparator báo thay đổi tài nguyên khi thứ tự phần tử
 
 #### 2.2. Kiểm thử Lambda
 
-Bổ sung file `tests/test_lambda_exceptions.py` gồm 10 test, tập trung vào sự kiện thiếu dữ liệu, lỗi truy cập S3, lỗi cấu hình và môi trường Graphviz.
+Bổ sung file `tests/lambda/test_lambda_exceptions.py` gồm 10 test, tập trung vào sự kiện thiếu dữ liệu, lỗi truy cập S3, lỗi cấu hình và môi trường Graphviz.
 
 Kết quả: 8 passed, 2 failed.
 
@@ -338,7 +338,7 @@ Phát hiện Lambda phát sinh AttributeError khi trường `detail` hoặc `con
 
 #### 2.3. Kiểm thử S3 Storage
 
-Bổ sung file `tests/test_storage_exceptions.py` gồm 9 test để kiểm tra lỗi quyền truy cập, dữ liệu JSON không hợp lệ, lỗi mã hóa, Versioning bị tạm ngưng và lỗi trong quá trình upload.
+Bổ sung file `tests/storage/test_storage_exceptions.py` gồm 9 test để kiểm tra lỗi quyền truy cập, dữ liệu JSON không hợp lệ, lỗi mã hóa, Versioning bị tạm ngưng và lỗi trong quá trình upload.
 
 Kết quả: 9 passed, 0 failed.
 
@@ -348,7 +348,7 @@ Hệ thống truyền lỗi phù hợp và không tiếp tục cập nhật Snap
 
 #### 2.4. Kiểm thử Pipeline
 
-Bổ sung file `tests/test_pipeline_exceptions.py` gồm 8 test để kiểm tra lỗi tại từng giai đoạn thực thi, trạng thái Versioning và cơ chế bảo vệ Baseline.
+Bổ sung file `tests/pipeline/test_pipeline_exceptions.py` gồm 8 test để kiểm tra lỗi tại từng giai đoạn thực thi, trạng thái Versioning và cơ chế bảo vệ Baseline.
 
 Kết quả: 8 passed, 0 failed.
 

@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 import pytest
 from botocore.exceptions import ClientError
 
-from aws_diagram.storage import S3Storage
+from aws_diagram.storage.storage import S3Storage
 
 
 def make_storage():

@@ -2,7 +2,7 @@ from copy import deepcopy
 
 import pytest
 
-from aws_diagram.comparator import compare_snapshots
+from aws_diagram.tracking.comparator import compare_snapshots
 
 
 @pytest.fixture

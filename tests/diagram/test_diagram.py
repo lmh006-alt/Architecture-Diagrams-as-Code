@@ -1,10 +1,10 @@
-from aws_diagram.models import (
+from aws_diagram.core.models import (
     Resource,
     Relationship,
     ArchitectureGraph
 )
-from aws_diagram.graph_builder import GraphBuilder
-from aws_diagram.generator import (
+from aws_diagram.diagram.graph_builder import GraphBuilder
+from aws_diagram.diagram.generator import (
     DiagramGenerator,
     get_resource_icon
 )

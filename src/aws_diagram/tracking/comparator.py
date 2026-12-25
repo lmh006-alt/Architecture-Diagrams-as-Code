@@ -46,6 +46,48 @@ def normalize_properties(resource_type, properties):
 
     return normalized
 
+def compare_fields(old_value, new_value, path=""):
+    """Xác định chi tiết các thuộc tính thay đổi."""
+
+    changes = {}
+
+    if isinstance(old_value, dict) and isinstance(new_value, dict):
+        keys = set(old_value) | set(new_value)
+
+        for key in sorted(keys):
+            current_path = f"{path}.{key}" if path else key
+
+            if key not in old_value:
+                changes[current_path] = {
+                    "before": None,
+                    "after": new_value[key],
+                    "change_type": "added"
+                }
+
+            elif key not in new_value:
+                changes[current_path] = {
+                    "before": old_value[key],
+                    "after": None,
+                    "change_type": "removed"
+                }
+
+            else:
+                changes.update(
+                    compare_fields(
+                        old_value[key],
+                        new_value[key],
+                        current_path
+                    )
+                )
+
+    elif old_value != new_value:
+        changes[path] = {
+            "before": old_value,
+            "after": new_value,
+            "change_type": "modified"
+        }
+
+    return changes
 
 def compare_snapshots(old_snapshot: dict, new_snapshot: dict) -> dict:
     """So sánh hai snapshot và phát hiện thay đổi."""
@@ -83,6 +125,7 @@ def compare_snapshots(old_snapshot: dict, new_snapshot: dict) -> dict:
         new_resource = new_resources[key]
 
         changes = {}
+        detailed_changes = {}
 
         for field in ("name", "tags", "properties"):
             old_value = old_resource.get(field)
@@ -108,13 +151,22 @@ def compare_snapshots(old_snapshot: dict, new_snapshot: dict) -> dict:
                     "after": new_value
                 }
 
+                detailed_changes.update(
+                    compare_fields(
+                        old_compare,
+                        new_compare,
+                        field
+                    )
+                )
+
         if changes:
             modified.append({
                 "id": new_resource["id"],
                 "name": new_resource["name"],
                 "type": new_resource["type"],
                 "region": new_resource["region"],
-                "changes": changes
+                "changes": changes,
+                "detailed_changes": detailed_changes
             })
 
     # So sánh các mối quan hệ

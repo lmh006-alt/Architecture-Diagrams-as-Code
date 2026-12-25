@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 
 from aws_diagram.config import load_config
 from aws_diagram.pipeline import ArchitecturePipeline
-from aws_diagram.storage import S3Storage
+from aws_diagram.storage.storage import S3Storage
 
 
 logger = logging.getLogger(__name__)

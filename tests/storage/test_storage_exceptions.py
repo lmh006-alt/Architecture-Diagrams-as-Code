@@ -5,7 +5,7 @@ from unittest.mock import Mock
 import pytest
 from botocore.exceptions import ClientError
 
-from aws_diagram.storage import S3Storage
+from aws_diagram.storage.storage import S3Storage
 
 
 @pytest.fixture

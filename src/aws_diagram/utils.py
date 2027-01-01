@@ -6,6 +6,14 @@ from dataclasses import asdict, is_dataclass
 from typing import Any
 
 
+def matches_tags(tags: dict[str, str], expected: dict[str, str]) -> bool:
+    return all(tags.get(key) == value for key, value in expected.items())
+
+
+def select_fields(resource: dict, fields) -> dict:
+    return {key: resource[key] for key in fields if key in resource}
+
+
 def json_serializer(obj: Any) -> Any:
 
     if is_dataclass(obj):
@@ -25,7 +33,9 @@ def json_serializer(obj: Any) -> Any:
 
 def save_json(
     data: Any,
-    file_path: str | Path
+    file_path: str | Path,
+    *,
+    indent: int = 4
 ) -> Path:
 
     path = Path(file_path)
@@ -39,7 +49,7 @@ def save_json(
         json.dump(
             data,
             file,
-            indent=4,
+            indent=indent,
             ensure_ascii=False,
             default=json_serializer
         )

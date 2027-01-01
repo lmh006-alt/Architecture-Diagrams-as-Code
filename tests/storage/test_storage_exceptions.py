@@ -190,3 +190,51 @@ def test_latest_report_upload_failure(
     assert attempted_keys[-1] == (
         "architecture/latest/comparison_report.json"
     )
+
+
+def test_both_diagrams_in_history_and_latest(storage_client, tmp_path):
+    storage, client = storage_client
+    client.get_object.side_effect = make_client_error("NoSuchKey", "GetObject")
+    png = tmp_path / "architecture.png"
+    html = tmp_path / "architecture.html"
+    png.touch()
+    html.touch()
+
+    result = storage.save_results(png, {}, {}, html_path=html)
+
+    prefixes = [result["history_prefix"], "architecture/latest"]
+    uploads = client.upload_file.call_args_list
+    assert [call.args[2] for call in uploads] == [
+        f"{prefix}/{path.name}" for prefix in prefixes for path in (png, html)
+    ]
+    for call in uploads[1::2]:
+        assert call.kwargs["ExtraArgs"]["ContentType"] == "text/html; charset=utf-8"
+    assert [call.kwargs["Key"] for call in client.put_object.call_args_list] == [
+        f"{prefixes[0]}/snapshot.json",
+        f"{prefixes[0]}/comparison_report.json",
+        "architecture/latest/comparison_report.json",
+        "architecture/latest/snapshot.json",
+    ]
+
+
+def test_restore_previous_latest_on_snapshot_failure(storage_client, tmp_path):
+    storage, client = storage_client
+    png = tmp_path / "architecture.png"
+    html = tmp_path / "architecture.html"
+    png.touch()
+    html.touch()
+    previous = {
+        "architecture/latest/architecture.png": b"old png",
+        "architecture/latest/architecture.html": b"old html",
+        "architecture/latest/comparison_report.json": b"{}",
+    }
+    client.get_object.side_effect = lambda Bucket, Key: {"Body": BytesIO(previous[Key])}
+    client.put_object.side_effect = [
+        {}, {}, {}, make_client_error("AccessDenied", "PutObject"), {}, {}, {}
+    ]
+
+    with pytest.raises(ClientError, match="AccessDenied"):
+        storage.save_results(png, {}, {}, html_path=html)
+
+    restored = client.put_object.call_args_list[4:]
+    assert {call.kwargs["Key"]: call.kwargs["Body"] for call in restored} == previous

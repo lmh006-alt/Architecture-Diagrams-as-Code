@@ -5,13 +5,12 @@ from pathlib import Path
 import shutil
 import tempfile
 
-import diagrams
 from graphviz import Digraph
 
 from ..core.models import Resource, ArchitectureGraph
 from .hierarchy import HierarchyBuilder
 from .layout import LayoutEngine
-from .html_renderer import ICON_MAPPING
+from .icons import ICON_MAPPING, icon_paths
 from .edge_projection import EDGE_STYLES
 
 
@@ -139,8 +138,7 @@ class DiagramGenerator:
     @staticmethod
     def _icons(directory):
         paths = {}
-        for key, icon in ICON_MAPPING.items():
-            source = Path(diagrams.__file__).parent.parent / icon._icon_dir / icon._icon
+        for key, source in icon_paths():
             target = directory / f"{key}.png"
             shutil.copy2(source, target)
             paths[key] = escape(target.as_posix(), quote=True)

@@ -1,288 +1,187 @@
 # Architecture Diagrams as Code
 
-## 1. Giới thiệu
+Công cụ thu thập tài nguyên AWS, chuẩn hóa inventory, xây dựng đồ thị quan hệ và xuất hai dạng sơ đồ kiến trúc: PNG tổng quan và HTML tương tác. Dự án cũng lưu snapshot, so sánh thay đổi kiến trúc và hỗ trợ lưu kết quả lên Amazon S3.
 
-Architecture Diagrams as Code là công cụ tự động thu thập thông tin tài nguyên AWS, xác định mối quan hệ giữa các tài nguyên và sinh sơ đồ kiến trúc tương ứng bằng mã nguồn.
+## 1. Chức năng
 
-Dự án hướng đến việc tự động cập nhật sơ đồ, quản lý phiên bản kiến trúc và phát hiện sự khác biệt giữa kiến trúc thực tế với kiến trúc thiết kế.
+- Thu thập tài nguyên AWS theo Region và Tags.
+- Chuẩn hóa dữ liệu và xây dựng `ArchitectureGraph`.
+- Xuất `architecture.png`: một sơ đồ tổng quan Graphviz với ba khu vực cố định (Region Overview, VPC Detail, AZ / Subnet Detail); tài nguyên cùng loại được gom thành `×N`.
+- Xuất `architecture.html`: Architecture Explorer tương tác, hỗ trợ phân cấp, điều hướng, lọc quan hệ và xem nhóm tài nguyên.
+- Xuất JSON phục vụ kiểm tra và tái sử dụng dữ liệu: inventory, normalized, graph và snapshot.
+- So sánh trạng thái hiện tại với Baseline và lần chạy trước.
+- Lưu PNG, HTML, snapshot và comparison report lên S3 theo `latest/` và `history/`; Baseline được bảo vệ khỏi ghi đè.
+- AWS Config → EventBridge → Lambda có thể kích hoạt pipeline khi tài nguyên thuộc phạm vi dự án thay đổi.
 
-## 2. Công nghệ sử dụng
+## 2. Công nghệ và yêu cầu
 
-| Công nghệ | Mục đích |
-|---|---|
-| Python | Ngôn ngữ lập trình |
-| Boto3 | Truy vấn tài nguyên AWS |
-| Diagrams | Xây dựng sơ đồ kiến trúc |
-| Graphviz | Bố trí và kết xuất sơ đồ |
-| PyYAML | Đọc file cấu hình |
-| Pytest | Kiểm thử mã nguồn |
-| AWS CloudShell | Môi trường thực thi |
+- Python 3.12+
+- AWS CLI và thông tin xác thực AWS có quyền đọc các loại tài nguyên được cấu hình
+- Graphviz (`dot`) cho PNG
+- Docker cho đóng gói Lambda
+- Bash, Git, ZIP/Unzip và các tiện ích hệ thống được script kiểm tra
+- Python packages: boto3, PyYAML, diagrams, graphviz, pytest
 
-## 3. Chức năng hiện tại (v0.1)
-
-- Thu thập tài nguyên thông qua AWS API.
-- Lọc tài nguyên theo Region và Tags.
-- Chuẩn hóa dữ liệu tài nguyên.
-- Xác định mối quan hệ giữa các tài nguyên.
-- Phân nhóm theo VPC và Availability Zone.
-- Sinh sơ đồ kiến trúc.
-- Xuất dữ liệu dưới dạng JSON.
-- Quản lý cấu hình bằng YAML.
-
-### Tài nguyên hỗ trợ
-
-| Tài nguyên | Trạng thái |
-|---|---|
-| VPC | Đã hỗ trợ |
-| Subnet | Đã hỗ trợ |
-| Internet Gateway | Đã hỗ trợ |
-| Route Table | Đã hỗ trợ |
-| S3 Bucket | Đã hỗ trợ |
-| EC2 | Dự kiến |
-| ALB | Dự kiến |
-| RDS | Dự kiến |
-| Lambda | Dự kiến |
-
-## 4. Luồng xử lý
-
-```mermaid
-flowchart TD
-    A[Configuration] --> B[Inventory Collector]
-    B --> C[Resource Normalizer]
-    C --> D[Graph Builder]
-    D --> E[Diagram Generator]
-
-    B --> F[inventory.json]
-    C --> G[normalized.json]
-    D --> H[graph.json]
-    E --> I[architecture.png]
-```
-
-## 5. Cấu trúc thư mục
-
-```text
-Architecture-Diagrams-as-Code/
-├── src/
-│   └── aws_diagram/
-│       ├── __init__.py
-│       ├── core/
-│       │   ├── __init__.py
-│       │   ├── models.py
-│       │   └── normalizer.py
-│       ├── diagram/
-│       │   ├── __init__.py
-│       │   ├── generator.py
-│       │   └── graph_builder.py
-│       ├── inventory/
-│       │   ├── collector.py
-│       │   ├── compute.py
-│       │   ├── database.py
-│       │   ├── load_balancer.py
-│       │   ├── network.py
-│       │   └── storage.py
-│       ├── storage/
-│       │   ├── __init__.py
-│       │   └── storage.py
-│       ├── tracking/
-│       │   ├── __init__.py
-│       │   ├── comparator.py
-│       │   └── snapshot.py
-│       ├── config.py
-│       ├── pipeline.py
-│       └── utils.py
-├── examples/
-│   ├── __init__.py
-│   ├── demo_comparison.py
-│   ├── demo_s3.py
-│   └── demo_week2.py
-├── config/
-│   └── settings.yaml
-├── scripts/
-│   ├── setup.sh
-│   └── run.sh
-├── tests/
-├── specs/
-├── docs/
-├── output/
-├── main.py
-├── requirements.txt
-├── pyproject.toml
-├── .gitignore
-└── README.md
-```
-
-## 6. Yêu cầu môi trường
-
-- Python 3.12 trở lên.
-- Graphviz.
-- Git.
-- Tài khoản AWS và quyền đọc thông tin tài nguyên.
-
-## 7. Cài đặt và sử dụng
-
-### 7.1. Cài đặt trên AWS CloudShell
+Cài thư viện:
 
 ```bash
-git clone https://github.com/lmh006-alt/Architecture-Diagrams-as-Code.git
-cd Architecture-Diagrams-as-Code
-bash scripts/setup.sh
+python -m pip install -r requirements.txt
+python -m pip install -e .
 ```
 
-### 7.2. Cấu hình
+## 3. Cấu hình
 
-Chỉnh sửa file `config/settings.yaml`:
+Chỉnh `config/settings.yaml`:
 
 ```yaml
 aws:
   region: us-east-1
   tags:
     Project: ArchitectureDiagramsAsCode
-    Owner: YourName
+    Owner: LeMinhHoang
   resource_types:
     - vpc
     - subnet
     - internet_gateway
     - route_table
     - s3
+    - ec2
+    - alb
+    - rds
+    - lambda
 
 output:
   directory: output
   diagram_format: png
+
+storage:
+  bucket: architecture-diagrams-471112592917
+  prefix: architecture
 ```
 
-Thay đổi Region và Tags phù hợp với tài nguyên AWS cần thu thập.
+Thay Region, Tags và bucket theo môi trường được cấp. Không commit AWS credentials, access key hoặc secret key vào Git.
 
-Trong phiên bản v0.1, chương trình thu thập cả năm loại tài nguyên đang hỗ trợ. Tùy chọn `resource_types` hiện mới được đọc và kiểm tra cấu hình.
+## 4. Chạy local
 
-### 7.3. Chạy chương trình
+Tạo môi trường và cài dependencies:
+
+```bash
+bash scripts/setup.sh
+```
+
+Chạy pipeline offline-upload (chỉ tạo file local, không upload S3):
 
 ```bash
 bash scripts/run.sh
 ```
 
-Hoặc chạy trực tiếp sau khi kích hoạt môi trường Python:
+Hoặc:
 
 ```bash
 python main.py
 ```
 
-### 7.4. Chạy demo
+Một lần chạy sử dụng chung một `ArchitectureGraph` để tạo PNG, HTML và snapshot. Thư mục `output/` mặc định gồm:
 
-Sau khi kích hoạt môi trường Python, chạy từ thư mục gốc của dự án để lưu kết quả vào `output/`.
-
-```bash
-python -m examples.demo_week2
-python -m examples.demo_comparison
-python -m examples.demo_s3
+```text
+output/
+├── inventory.json
+├── normalized.json
+├── graph.json
+├── architecture.png
+├── architecture.html
+└── snapshot.json
 ```
 
-Demo S3 chỉ tải kết quả lên AWS khi có cờ `--upload`.
+Khi bật upload, pipeline tạo thêm `comparison_report.json` trong output.
 
-### 7.5. Đóng gói và triển khai Lambda tự động
+## 5. Kiểm thử
 
-Chạy các lệnh từ thư mục gốc của dự án trên AWS CloudShell.
+Chạy toàn bộ test với thư mục tạm nằm trong repository (hữu ích trên Windows nếu thư mục Temp hệ thống bị hạn chế quyền):
 
-| Script | Chức năng |
-|---|---|
-| `setup.sh` | Kiểm tra Python 3.12 trở lên, cài Graphviz nếu thiếu, tạo `.venv` và cài các thư viện cùng mã nguồn dự án. |
-| `run.sh` | Kích hoạt `.venv`, kiểm tra Graphviz và `config/settings.yaml`, sau đó chạy `python main.py`. |
-| `build_lambda.sh` | Dùng Docker để đóng gói và kiểm thử mã Lambda, sau đó lưu file ZIP trong `/tmp`. |
-| `deploy_lambda.sh` | Nhận một file ZIP, sao lưu mã hiện tại, cập nhật và kiểm thử Lambda trên AWS. |
+```powershell
+python -m pytest -q --basetemp=".venv/pytest-final-run"
+```
 
-Có thể chạy hai script Lambda độc lập với môi trường `.venv` của `setup.sh` và `run.sh`.
+Kết quả refactor được ghi nhận trong quá trình phát triển: 169 tests passed. Stress Test 9: 201 resources, 2,436 relationships, 10 VPC, 6 AZ, 26 Subnets; không có routing warnings trong lần kiểm thử được báo cáo.
 
-#### Đóng gói Lambda
+## 6. Upload S3 và Baseline
 
-Cần Bash, Docker đang chạy, Git, `zip`, `unzip`, `tar`, `sha256sum`, `mktemp`, dung lượng trống trong `/tmp` và kết nối mạng để tải Docker image cùng các thư viện.
+Chỉ dùng `--upload` khi đã xác nhận bucket, quyền IAM, S3 Versioning và Baseline.
 
-`build_lambda.sh` không cần tham số. Script dùng `git archive` để lấy `src/aws_diagram/`, `config/` và `lambda_function.py` từ Git HEAD. Hãy commit các thay đổi cần triển khai trước khi đóng gói, kể cả thay đổi trong `config/settings.yaml`.
+```bash
+python main.py --upload
+```
+
+Khởi tạo Baseline chỉ khi kiến trúc hiện tại đã được kiểm tra và phê duyệt:
+
+```bash
+python main.py --upload --init-baseline
+```
+
+Không chạy `--init-baseline` chỉ để thử nghiệm. Baseline được tạo theo cơ chế không ghi đè. Các object S3 không tạo thành một giao dịch nguyên tử; cơ chế phục hồi khi upload lỗi không bảo đảm tuyệt đối khi có nhiều Lambda chạy đồng thời hoặc khi chính thao tác phục hồi thất bại.
+
+Cấu trúc lưu trữ:
+
+```text
+architecture/
+├── baseline/
+│   └── snapshot.json
+├── latest/
+│   ├── architecture.png
+│   ├── architecture.html
+│   ├── snapshot.json
+│   └── comparison_report.json
+└── history/
+    └── <run-id>/
+        ├── architecture.png
+        ├── architecture.html
+        ├── snapshot.json
+        └── comparison_report.json
+```
+
+## 7. Đóng gói Lambda
+
+`build_lambda.sh` dùng `git archive HEAD`; do đó mọi thay đổi cần triển khai phải được commit trước. Chạy trên AWS CloudShell hoặc Linux có Docker:
 
 ```bash
 bash scripts/build_lambda.sh
 ```
 
-1. Script dùng image `public.ecr.aws/lambda/python:3.12` trên nền tảng `linux/amd64` để cài `boto3`, `PyYAML`, `diagrams`, `graphviz`, chương trình `dot`, các plugin, thư viện Linux, font DejaVu Sans và cấu hình Fontconfig.
-2. Sau khi khởi tạo plugin, script gắn gói ở chế độ chỉ đọc tại `/var/task` trong container không có kết nối mạng, kiểm tra import, tạo sơ đồ EC2 và S3 có nhãn tiếng Việt và kiểm tra chữ ký file PNG.
-3. Script tạo ZIP với `lambda_function.py`, `aws_diagram/` và `config/` ở thư mục gốc, kiểm tra tính toàn vẹn và yêu cầu dung lượng giải nén dưới 250 MiB.
+Script tạo ZIP trong `/tmp`, cài dependencies trong container Lambda Python 3.12 Linux x86_64, đóng gói Graphviz binary/plugins, font, icon assets và kiểm tra import/render smoke test. Ghi lại đường dẫn `ZIP:` và SHA256 được in ở cuối.
 
-Khi thành công, script in đường dẫn ZIP, dung lượng và SHA256, sau đó dọn thư mục build tạm. Giữ lại đường dẫn ở dòng `ZIP:` cho bước triển khai trong cùng phiên CloudShell.
+## 8. Triển khai và kiểm thử Lambda
 
-#### Điều kiện triển khai
+Trước khi chạy deploy:
 
-Cần AWS CLI đã xác thực, `jq`, `curl`, `openssl`, `unzip` và `mktemp`. Tài khoản triển khai cần quyền đọc cấu hình và tải mã Lambda, cập nhật mã, gọi hàm, đọc và ghi gói trên S3, xem và bật/tắt EventBridge Rule.
+1. Xác nhận function `diagram-test-lambda`, EventBridge rule `architecture-config-change-rule` và bucket đã tồn tại tại `us-east-1`.
+2. Xác nhận S3 Versioning đang Enabled.
+3. Xác nhận `architecture/baseline/snapshot.json` đã tồn tại và được phê duyệt.
+4. Xác nhận Lambda có runtime `python3.12`, kiến trúc `x86_64`, handler `lambda_function.lambda_handler` và các biến môi trường Graphviz/Fontconfig theo script.
+5. Xác nhận IAM cho phép Lambda đọc inventory cần thiết và ghi object vào prefix `architecture/`.
 
-Script sử dụng các tài nguyên có sẵn tại Region `us-east-1`.
-
-| Thành phần | Giá trị |
-|---|---|
-| Lambda Function | `diagram-test-lambda` |
-| S3 Bucket | `architecture-diagrams-471112592917` |
-| EventBridge Rule | `architecture-config-change-rule` |
-| Package, Runtime, Architecture | `Zip`, `python3.12`, `x86_64` |
-| Handler | `lambda_function.lambda_handler` |
-| `GV_PLUGIN_PATH` | `/var/task/lib/graphviz` |
-| `FONTCONFIG_PATH` | `/var/task/etc/fonts` |
-| `FONTCONFIG_FILE` | `/var/task/etc/fonts/fonts.conf` |
-
-Lambda phải có trạng thái `Active` và lần cập nhật gần nhất phải là `Successful`. Script chỉ cập nhật mã và sẽ dừng nếu cấu hình không phù hợp.
-
-#### Triển khai và kiểm thử
-
-`deploy_lambda.sh` nhận đúng một tham số là đường dẫn đến file ZIP. Thay đường dẫn ví dụ bên dưới bằng đường dẫn thực tế từ bước đóng gói.
+Chạy:
 
 ```bash
-bash scripts/deploy_lambda.sh /tmp/architecture-lambda.A1b2C3d4.zip
+bash scripts/deploy_lambda.sh /tmp/architecture-lambda.<suffix>.zip
 ```
 
-1. Kiểm tra tính toàn vẹn và cấu trúc ZIP, lưu trạng thái ban đầu của Rule (`ENABLED` hoặc `DISABLED`) và kiểm tra cấu hình Lambda.
-2. Tải mã hiện tại, đối chiếu SHA256 với `CodeSha256`, sau đó lưu bản sao `previous.zip` và gói mới `lambda.zip` trên S3 trong cùng thư mục `deployment/<thời gian UTC>-<chuỗi ngẫu nhiên>/`.
-3. Kiểm tra lại trạng thái Rule, tạm dừng nếu đang bật và cập nhật mã từ S3 với `RevisionId` đã đọc để tránh ghi đè thay đổi đồng thời.
-4. Chờ `aws lambda wait function-updated` hoàn tất, kiểm tra trạng thái Lambda và so sánh `CodeSha256` với SHA256 của ZIP được mã hóa Base64.
-5. Gọi Lambda đồng bộ hai lần. Cả hai lần phải trả về mã 200, không có `FunctionError` và đáp ứng các điều kiện bên dưới.
+Deploy script sao lưu ZIP Lambda hiện tại lên S3, tạm dừng EventBridge rule trong lúc cập nhật, kiểm tra checksum, gọi Lambda với một event không hợp lệ (mong đợi `skipped`) và một event AWS Config mô phỏng hợp lệ (mong đợi `success`). Event hợp lệ chạy pipeline thật với upload lên S3; script kiểm tra các object Latest và History. Script không khởi tạo Baseline.
 
-| Sự kiện | Kết quả mong đợi |
-|---|---|
-| Sự kiện không hợp lệ `{}` | `status` là `skipped` |
-| Sự kiện AWS Config mô phỏng thay đổi cấu hình của `diagram-test-lambda` | `status` là `success` và `resource_id` là `diagram-test-lambda` |
+**Lưu ý tác động:** bài kiểm tra event hợp lệ tạo một History run mới và cập nhật `latest/` trong bucket. Nó không chỉ là kiểm thử giả lập. Script cố gắng rollback mã Lambda khi cập nhật/kiểm thử thất bại và khôi phục trạng thái EventBridge ban đầu; rollback mã không xóa các object pipeline đã ghi lên S3. Cơ chế rollback cần được đánh giá thận trọng và chưa thay thế quy trình khôi phục thủ công khi chính rollback thất bại.
 
-**Lưu ý:** Sự kiện hợp lệ dùng tag `Project=ArchitectureDiagramsAsCode` và `Owner=LeMinhHoang`. Đối chiếu với cấu hình trong Git HEAD nếu đã thay đổi tag ở mục 7.2. Phép thử này chạy pipeline thật và ghi kết quả lên S3 với `upload=True`, `init_baseline=False`. Cần có baseline đã được phê duyệt và quyền thực thi pipeline. Phép thử không khởi tạo hay cập nhật baseline.
+## 9. Lambda và EventBridge
 
-Sau khi kiểm thử, script kiểm tra lại mã và trạng thái Lambda, khôi phục trạng thái ban đầu của Rule rồi in `Deployment complete`.
+Handler: `lambda_function.lambda_handler`. Lambda chỉ xử lý event có source `aws.config`, detail-type `Config Configuration Item Change` và message type `ConfigurationItemChangeNotification`. Tài nguyên ngoài phạm vi project tags hoặc không có trong snapshot hiện tại sẽ bị bỏ qua.
 
-#### Xử lý lỗi và rollback
+Lambda cần package Graphviz tương thích Linux, plugin, shared libraries, fonts và toàn bộ package Python. Không dùng ZIP build trên Windows để triển khai trực tiếp.
 
-- Nếu có lỗi trong giai đoạn cập nhật, xác minh hoặc kiểm thử, script kiểm tra mã đang chạy. Nếu mã cũ vẫn hoạt động và lần cập nhật thành công, script xác minh lại mã cũ. Nếu cần khôi phục, script dùng `previous.zip`, chờ cập nhật và kiểm tra trạng thái cùng `CodeSha256` trước khi khôi phục Rule.
-- Nếu phát hiện mã khác cả hai gói hoặc không xác minh được rollback, script dừng và giữ Rule tạm dừng. Khi thấy `CRITICAL`, kiểm tra Lambda, bản sao trên S3 và thư mục phục hồi được in ra trước khi bật lại Rule. Nếu lỗi xảy ra khi khôi phục Rule, kiểm tra và đưa Rule về trạng thái ban đầu theo thông báo.
-- Rollback chỉ áp dụng cho mã Lambda. Các kết quả pipeline đã ghi lên S3 vẫn được giữ lại.
+## 10. Examples và tài liệu
 
-**Trạng thái kiểm thử:** Cơ chế rollback tự động sau khi sửa lỗi chưa được kiểm thử đầy đủ trên AWS.
+- `examples/`: các script demo và tạo dữ liệu kiến trúc mẫu.
+- `docs/`: hướng dẫn triển khai, báo cáo và minh chứng theo tuần.
+- `tests/`: kiểm thử unit, pipeline, storage và diagram.
 
-## 8. Kết quả đầu ra
+## 11. Giới hạn và trạng thái nghiệm thu
 
-Các file kết quả được lưu trong thư mục `output/`.
-
-| File | Nội dung |
-|---|---|
-| inventory.json | Dữ liệu thu thập từ AWS API |
-| normalized.json | Dữ liệu tài nguyên đã chuẩn hóa |
-| graph.json | Tài nguyên và các mối quan hệ |
-| architecture.png | Sơ đồ kiến trúc AWS |
-
-## 9. Kiểm thử
-
-Sau khi kích hoạt môi trường Python:
-
-```bash
-python -m pytest tests/ -v
-```
-
-## 10. Hướng phát triển
-
-- Mở rộng các loại tài nguyên AWS được hỗ trợ.
-- Hoàn thiện cơ chế lựa chọn tài nguyên.
-- Cải thiện bố cục sơ đồ kiến trúc.
-- Tích hợp AWS Config và Resource Groups.
-- Tự động thực thi bằng AWS Lambda và EventBridge.
-- Giám sát quá trình thực thi bằng CloudWatch.
-- Lưu trữ phiên bản kiến trúc trên Amazon S3.
-- Phát hiện sự khác biệt giữa các trạng thái kiến trúc.
+Các kết quả 169/169 test, so sánh PNG/HTML trước-sau và Test 9 được ghi nhận từ kiểm thử offline trong môi trường phát triển. Chúng không tự chứng minh Lambda đã chạy thành công trên AWS thật. Chỉ đánh dấu nghiệm thu AWS sau khi build ZIP, triển khai, gọi Lambda, kiểm tra CloudWatch logs và xác nhận object Latest/History thực tế trên S3.

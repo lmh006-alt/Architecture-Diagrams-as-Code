@@ -6,51 +6,13 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
-import diagrams
-
-from diagrams.aws.network import (
-    VPC,
-    PublicSubnet,
-    PrivateSubnet,
-    InternetGateway,
-    RouteTable,
-    ALB,
-)
-
-from diagrams.aws.compute import EC2, Lambda
-from diagrams.aws.database import RDS
-from diagrams.aws.storage import S3
-from diagrams.aws.general import General
-
 from ..core.models import ArchitectureGraph
 
 from .hierarchy import HierarchyBuilder
 from .layout import LayoutEngine
 from .edge_projection import EdgeProjection, EDGE_STYLES
 from .edge_router import EdgeRouter
-
-
-# ============================================================
-# AWS icon mapping
-# ============================================================
-
-ICON_MAPPING = {
-    "vpc": VPC,
-    "subnet": PrivateSubnet,
-    "public_subnet": PublicSubnet,
-    "private_subnet": PrivateSubnet,
-    "unknown_subnet": General,
-    "internet_gateway": InternetGateway,
-    "route_table": RouteTable,
-    "ec2": EC2,
-    "alb": ALB,
-    "rds": RDS,
-    "lambda": Lambda,
-    "s3": S3,
-    "az": General,
-    "region": General,
-    "other": General,
-}
+from .icons import ICON_MAPPING as ICON_MAPPING, icon_paths
 
 
 # ============================================================
@@ -96,14 +58,7 @@ class HTMLRenderer:
 
         icons = {}
 
-        for resource_type, icon in ICON_MAPPING.items():
-
-            icon_path = (
-                Path(diagrams.__file__).parent.parent
-                / icon._icon_dir
-                / icon._icon
-            )
-
+        for resource_type, icon_path in icon_paths():
             if not icon_path.is_file():
                 continue
 

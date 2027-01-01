@@ -194,3 +194,28 @@ def test_pipeline_upload_mode(pipeline):
         pipeline.run(upload=True, init_baseline=False)
 
         store.assert_called_once_with(path, snapshot, False)
+
+
+def test_same_graph_for_both_renderers_and_snapshot(pipeline):
+    with (
+        patch("aws_diagram.pipeline.InventoryCollector") as collector,
+        patch("aws_diagram.pipeline.DiagramGenerator") as png,
+        patch("aws_diagram.pipeline.HTMLRenderer") as html,
+        patch.object(pipeline, "create_current_snapshot") as snapshot,
+        patch.object(pipeline, "store_results") as store,
+    ):
+        collector.return_value.collect.return_value = {"vpcs": [{"VpcId": "vpc-1"}]}
+        for renderer, name in [(png, "architecture.png"), (html, "architecture.html")]:
+            path = pipeline.output_dir / name
+            path.touch()
+            renderer.return_value.generate.return_value = path
+
+        pipeline.run(upload=True)
+
+        collector.return_value.collect.assert_called_once()
+        png.return_value.generate.assert_called_once()
+        html.return_value.generate.assert_called_once()
+        graph = png.call_args.kwargs["graph"]
+        assert html.call_args.args[0] is graph
+        assert snapshot.call_args.args[0] is graph
+        store.assert_called_once()

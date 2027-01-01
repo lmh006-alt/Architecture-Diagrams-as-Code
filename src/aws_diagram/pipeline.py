@@ -4,6 +4,7 @@ from aws_diagram.inventory.collector import InventoryCollector
 from aws_diagram.core.normalizer import ResourceNormalizer
 from aws_diagram.diagram.graph_builder import GraphBuilder
 from aws_diagram.diagram.generator import DiagramGenerator
+from aws_diagram.diagram.html_renderer import HTMLRenderer
 from aws_diagram.tracking.snapshot import create_snapshot, save_snapshot
 from aws_diagram.tracking.comparator import compare_architecture
 from aws_diagram.storage.storage import S3Storage
@@ -154,7 +155,8 @@ class ArchitecturePipeline:
         result = storage.save_results(
             diagram_path,
             current,
-            report
+            report,
+            html_path=self.output_dir / "architecture.html"
         )
 
         print("Baseline:", report["baseline_comparison"]["summary"])
@@ -181,6 +183,13 @@ class ArchitecturePipeline:
         graph = self.build_graph(inventory)
 
         diagram_path = self.generate_diagram(graph)
+
+        if self.diagram_format != "png":
+            DiagramGenerator(graph, self.output_dir, "png").generate()
+
+        html_path = HTMLRenderer(graph, self.output_dir).generate()
+        if not html_path.is_file():
+            raise FileNotFoundError(html_path)
 
         current = self.create_current_snapshot(graph)
 

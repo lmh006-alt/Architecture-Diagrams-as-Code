@@ -1,4 +1,5 @@
 import json
+import logging
 from pathlib import Path
 from datetime import datetime, timezone
 from uuid import uuid4
@@ -6,6 +7,9 @@ from uuid import uuid4
 import boto3
 from botocore.exceptions import ClientError
 from aws_diagram.utils import json_serializer
+
+logger = logging.getLogger(__name__)
+
 
 class S3Storage:
 
@@ -34,22 +38,27 @@ class S3Storage:
 
         return key
 
+    @staticmethod
+    def _content_type(path):
+        content_types = {
+            ".html": "text/html; charset=utf-8",
+            ".png": "image/png",
+            ".json": "application/json",
+            ".svg": "image/svg+xml"
+        }
+
+        return content_types.get(
+            path.suffix.lower(),
+            "application/octet-stream"
+        )
+
     def upload_file(self, file_path, key):
         """Upload file len S3."""
 
         path = Path(file_path)
         key = self.make_key(key)
 
-        content_types = {
-            ".png": "image/png",
-            ".json": "application/json",
-            ".svg": "image/svg+xml"
-        }
-
-        content_type = content_types.get(
-            path.suffix.lower(),
-            "application/octet-stream"
-        )
+        content_type = self._content_type(path)
 
         self.s3.upload_file(
             str(path),
@@ -62,29 +71,27 @@ class S3Storage:
 
         return f"s3://{self.bucket_name}/{key}"
 
+    @staticmethod
+    def _json_bytes(data):
+        return json.dumps(
+            data, ensure_ascii=False, indent=2, default=json_serializer
+        ).encode("utf-8")
+
     def upload_json(self, data, key):
         """Luu du lieu JSON len S3."""
 
         key = self.make_key(key)
 
-        body = json.dumps(
-            data,
-            ensure_ascii=False,
-            indent=2,
-            default=json_serializer
-        ).encode("utf-8")
-
         self.s3.put_object(
             Bucket=self.bucket_name,
             Key=key,
-            Body=body,
+            Body=self._json_bytes(data),
             ContentType="application/json"
         )
 
         return f"s3://{self.bucket_name}/{key}"
 
-    def download_json(self, key):
-        """Doc du lieu JSON tu S3."""
+    def _read_object(self, key):
 
         key = self.make_key(key)
 
@@ -94,9 +101,7 @@ class S3Storage:
                 Key=key
             )
 
-            return json.loads(
-                response["Body"].read().decode("utf-8")
-            )
+            return response["Body"].read()
 
         except ClientError as error:
             code = error.response["Error"]["Code"]
@@ -105,6 +110,10 @@ class S3Storage:
                 return None
 
             raise
+
+    def download_json(self, key):
+        body = self._read_object(key)
+        return None if body is None else json.loads(body.decode("utf-8"))
 
     def get_baseline(self):
         return self.download_json(
@@ -125,12 +134,7 @@ class S3Storage:
                 Key=self.make_key(
                     "baseline/snapshot.json"
                 ),
-                Body=json.dumps(
-                    snapshot,
-                    ensure_ascii=False,
-                    indent=2,
-                    default=json_serializer
-                ).encode("utf-8"),
+                Body=self._json_bytes(snapshot),
                 ContentType="application/json",
                 IfNoneMatch="*"
             )
@@ -156,17 +160,18 @@ class S3Storage:
         self,
         diagram_path,
         snapshot,
-        comparison_report
+        comparison_report,
+        *,
+        html_path=None
     ):
         """Luu ket qua hien tai va lich su."""
 
-        # Kiem tra file so do
-        diagram_path = Path(diagram_path)
-
-        if not diagram_path.is_file():
-            raise FileNotFoundError(
-                f"Diagram file not found: {diagram_path}"
-            )
+        files = {"architecture.png": Path(diagram_path)}
+        if html_path is not None:
+            files["architecture.html"] = Path(html_path)
+        for path in files.values():
+            if not path.is_file():
+                raise FileNotFoundError(f"Diagram file not found: {path}")
 
         # Chuan hoa va kiem tra JSON truoc khi upload
         snapshot = json.loads(
@@ -185,37 +190,39 @@ class S3Storage:
 
         history_prefix = f"history/{run_id}"
 
-        # Luu lich su
-        self.upload_file(
-            diagram_path,
-            f"{history_prefix}/architecture.png"
-        )
+        for name, path in files.items():
+            self.upload_file(path, f"{history_prefix}/{name}")
+        self.upload_json(snapshot, f"{history_prefix}/snapshot.json")
+        self.upload_json(comparison_report, f"{history_prefix}/comparison_report.json")
 
-        self.upload_json(
-            snapshot,
-            f"{history_prefix}/snapshot.json"
-        )
+        # Publish the snapshot last. It is the reference for the next comparison.
+        previous = {}
+        if html_path is not None:
+            for name in (*files, "comparison_report.json"):
+                previous[name] = self._read_object(f"latest/{name}")
 
-        self.upload_json(
-            comparison_report,
-            f"{history_prefix}/comparison_report.json"
-        )
-
-        # Cap nhat ket qua moi nhat
-        self.upload_file(
-            diagram_path,
-            "latest/architecture.png"
-        )
-
-        self.upload_json(
-            comparison_report,
-            "latest/comparison_report.json"
-        )
-
-        self.upload_json(
-            snapshot,
-            "latest/snapshot.json"
-        )
+        published = []
+        try:
+            for name, path in files.items():
+                self.upload_file(path, f"latest/{name}")
+                published.append(name)
+            self.upload_json(comparison_report, "latest/comparison_report.json")
+            published.append("comparison_report.json")
+            self.upload_json(snapshot, "latest/snapshot.json")
+        except Exception:
+            logger.exception("S3 latest update failed for run %s", run_id)
+            for name in published:
+                if previous.get(name) is not None:
+                    try:
+                        self.s3.put_object(
+                            Bucket=self.bucket_name,
+                            Key=self.make_key(f"latest/{name}"),
+                            Body=previous[name],
+                            ContentType=self._content_type(Path(name)),
+                        )
+                    except Exception:
+                        logger.exception("Failed to restore latest/%s", name)
+            raise
 
         return {
             "bucket": self.bucket_name,

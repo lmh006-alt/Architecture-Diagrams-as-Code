@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "architecture-diagrams-as-code"
 version = "0.1.0"
 description = "Automatically generate architecture diagrams from AWS resources"
-requires-python = ">=3.9"
+requires-python = ">=3.12"
 
 [tool.setuptools.packages.find]
 where = ["src"]

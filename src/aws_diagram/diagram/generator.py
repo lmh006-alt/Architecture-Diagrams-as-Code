@@ -1,388 +1,257 @@
+
+from collections import Counter
+from html import escape
 from pathlib import Path
 import shutil
-import diagrams
 import tempfile
-from diagrams import Diagram, Cluster, Edge
-from diagrams.custom import Custom
-from diagrams.aws.network import (
-    VPC,
-    PublicSubnet,
-    PrivateSubnet,
-    InternetGateway,
-    RouteTable
-)
-from diagrams.aws.storage import S3
-from diagrams.aws.compute import EC2, Lambda
-from diagrams.aws.network import ALB
-from diagrams.aws.database import RDS
-from diagrams.aws.general import General
+
+from graphviz import Digraph
+
 from ..core.models import Resource, ArchitectureGraph
+from .hierarchy import HierarchyBuilder
+from .layout import LayoutEngine
+from .icons import ICON_MAPPING, icon_paths
+from .edge_projection import EDGE_STYLES
 
 
-ICON_MAPPING = {
-    "vpc": VPC,
-    "internet_gateway": InternetGateway,
-    "route_table": RouteTable,
-    "s3": S3,
-    "ec2": EC2,
-    "alb": ALB,
-    "rds": RDS,
-    "lambda": Lambda
+PANEL_WIDTH = 350
+ROW_HEIGHT = 54
+GAP = 18
+
+LABELS = {
+    "region": "Regions",
+    "vpc": "Virtual Private Clouds",
+    "az": "Availability Zones",
+    "internet_gateway": "Internet Gateways",
+    "route_table": "Route Tables",
+    "s3": "S3 Buckets",
+    "lambda": "Lambda Functions",
+    "alb": "Application Load Balancers",
+    "rds": "RDS Databases",
+    "public_subnet": "Public Subnets",
+    "private_subnet": "Private Subnets",
+    "unknown_subnet": "Unclassified Subnets",
+    "ec2": "EC2 Instances",
+    "regional_lambda": "Regional Lambda",
+    "regional_other": "Other regional resources",
+    "vpc_other": "Other VPC resources",
+    "subnet_other": "Other subnet resources",
+    "unplaced_ec2": "EC2 without subnet",
+}
+
+# Each row keeps its position even when the count is zero.
+PANELS = (
+    ("REGION OVERVIEW", "All collected regions", "#2563EB", (
+        ("region",),
+        ("vpc",),
+        ("s3",),
+        ("regional_lambda",),
+        ("regional_other",),
+    )),
+    ("VPC DETAIL", "Across all VPCs", "#7654B4", (
+        ("internet_gateway", "route_table"),
+        ("az",),
+        ("alb", "rds"),
+        ("lambda",),
+        ("vpc_other",),
+    )),
+    ("AZ / SUBNET DETAIL", "Across all availability zones", "#16835E", (
+        ("public_subnet", "private_subnet"),
+        ("unknown_subnet",),
+        ("ec2",),
+        ("unplaced_ec2",),
+        ("subnet_other",),
+    )),
+)
+
+ICON_ALIASES = {
+    "regional_lambda": "lambda",
+    "unplaced_ec2": "ec2",
 }
 
 
-EDGE_MAPPING = {
-    "contains": {
-        "style": "dashed",
-        "color": "#94A3B8"
-    },
-    "attached_to": {
-        "style": "solid",
-        "color": "#475569",
-        "penwidth": "1.5"
-    },
-    "associated_with": {
-        "style": "dashed",
-        "color": "#64748B",
-        "penwidth": "1.5"
-    },
-    "routes_to": {
-        "style": "solid",
-        "color": "#16A34A",
-        "penwidth": "2.0"
-    },
-    "connects_to": {
-        "style": "solid",
-        "color": "#2563EB",
-        "penwidth": "1.5"
-    },
-    "depends_on": {
-        "style": "dashed",
-        "color": "#9333EA",
-        "penwidth": "1.5"
-    },
-    "targets": {
-        "style": "solid",
-        "color": "#EA580C",
-        "penwidth": "1.5"
-    }
-}
-
-
-def get_resource_icon(
-    resource: Resource,
-    graph: ArchitectureGraph
-):
+def get_resource_icon(resource: Resource, graph: ArchitectureGraph):
+    # Retain the existing public helper for older callers and tests.
     if resource.type != "subnet":
-        return ICON_MAPPING.get(resource.type, General)
-
-    route_table_ids = {
-        relationship.target_id
-        for relationship in graph.relationships
-        if relationship.source_id == resource.id
-        and relationship.type == "associated_with"
-    }
-
-    for relationship in graph.relationships:
-        if (
-            relationship.source_id in route_table_ids
-            and relationship.type == "routes_to"
-        ):
-            return PublicSubnet
-
-    return PrivateSubnet
+        return ICON_MAPPING.get(resource.type, ICON_MAPPING["other"])
+    hierarchy = HierarchyBuilder(graph).build()
+    node = hierarchy.nodes.get(resource.id)
+    kind = LayoutEngine(hierarchy).classify_subnet(node) if node else "unknown_subnet"
+    # Legacy icon API uses the private icon as a fallback.
+    if kind == "unknown_subnet":
+        kind = "private_subnet"
+    return ICON_MAPPING[kind]
 
 
 class DiagramGenerator:
-
-    def __init__(
-        self,
-        graph: ArchitectureGraph,
-        output_dir: str = "output",
-        diagram_format: str = "png"
-    ) -> None:
-
+    def __init__(self, graph: ArchitectureGraph,
+                 output_dir: str = "output",
+                 diagram_format: str = "png") -> None:
         self.graph = graph
         self.output_dir = Path(output_dir)
         self.diagram_format = diagram_format
         self.nodes = {}
 
-    def create_node(self, resource: Resource) -> None:
-        icon = get_resource_icon(resource, self.graph)
+    def _summarize(self):
+        hierarchy = HierarchyBuilder(self.graph).build()
+        layout = LayoutEngine(hierarchy)
+        counts = Counter()
+        groups = {}
+        for node in hierarchy.nodes.values():
+            kind = node.type
+            if kind == "subnet":
+                group = layout.classify_subnet(node)
+            elif kind in ("region", "vpc", "az"):
+                group = kind
+            else:
+                parent = hierarchy.get_parent(node.id)
+                parent_type = parent.type if parent else "region"
+                if kind == "ec2":
+                    group = "ec2" if parent_type == "subnet" else "unplaced_ec2"
+                elif parent_type == "region":
+                    group = {"s3": "s3", "lambda": "regional_lambda"}.get(
+                        kind, "regional_other")
+                elif parent_type == "vpc":
+                    group = kind if kind in (
+                        "internet_gateway", "route_table", "alb", "rds", "lambda"
+                    ) else "vpc_other"
+                else:
+                    group = "subnet_other"
+            counts[group] += 1
+            if node.resource is not None:
+                groups[node.id] = group
 
-        icon_path = (
-            Path(diagrams.__file__).parent.parent
-            / icon._icon_dir
-            / icon._icon
-        )
-
-        if not icon_path.exists():
-            raise FileNotFoundError(
-                f"Icon not found: {icon_path}"
-            )
-
-        cache_dir = Path(tempfile.gettempdir()) / "aws_diagram_icons"
-        cache_dir.mkdir(parents=True, exist_ok=True)
-
-        new_path = cache_dir / icon_path.name
-
-        shutil.copy2(icon_path, new_path)
-
-        label = resource.name
-        props = resource.properties
-
-        if resource.type == "subnet":
-            subnet_type = (
-                "Public Subnet"
-                if icon == PublicSubnet
-                else "Private Subnet"
-            )
-            label += f"\n{subnet_type}"
-
-            cidr = props.get("CidrBlock")
-            if cidr:
-                label += f"\n{cidr}"
-
-        elif resource.type == "s3":
-            versioning = props.get("Versioning")
-            if versioning:
-                label += f"\nVersioning: {versioning}"
-
-        elif resource.type == "ec2":
-            instance_type = props.get("InstanceType")
-            state = props.get("State")
-
-            if isinstance(state, dict):
-                state = state.get("Name")
-
-            if instance_type:
-                label += f"\n{instance_type}"
-            if state:
-                label += f"\nState: {state}"
-
-        elif resource.type == "alb":
-            scheme = props.get("Scheme")
-            if scheme:
-                label += f"\n{scheme}"
-
-        elif resource.type == "rds":
-            engine = props.get("Engine")
-            instance_class = props.get("DBInstanceClass")
-
-            if engine:
-                label += f"\nEngine: {engine}"
-            if instance_class:
-                label += f"\n{instance_class}"
-
-        elif resource.type == "lambda":
-            runtime = props.get("Runtime")
-            memory = props.get("MemorySize")
-
-            if runtime:
-                label += f"\nRuntime: {runtime}"
-            if memory:
-                label += f"\nMemory: {memory} MB"
-
-        self.nodes[resource.id] = Custom(
-            label,
-            new_path.as_posix()
-        )
-
-    def create_nodes(self) -> None:
-        grouped_ids = set()
-
-        resources = sorted(
-            self.graph.resources,
-            key=lambda r: (r.type, r.name, r.id)
-        )
-
-        def add_node(resource):
-            if resource.id not in grouped_ids:
-                self.create_node(resource)
-                grouped_ids.add(resource.id)
-
-        for vpc in resources:
-            if vpc.type != "vpc":
-                continue
-
-            vpc_cidr = vpc.properties.get("CidrBlock", "")
-
-            with Cluster(
-                f"VPC: {vpc.name}\n{vpc_cidr}",
-                graph_attr={
-                    "labelloc": "t",
-                    "bgcolor": "#EAF4FC",
-                    "color": "#2563EB",
-                    "style": "rounded",
-                    "margin": "24",
-                    "fontsize": "14"
-                }
-            ):
-                grouped_ids.add(vpc.id)
-
-                subnets_by_az = {}
-
-                for resource in resources:
-                    if resource.type != "subnet":
-                        continue
-
-                    if resource.properties.get("VpcId") != vpc.id:
-                        continue
-
-                    az = resource.properties.get(
-                        "AvailabilityZone", "Unknown AZ"
-                    )
-
-                    subnets_by_az.setdefault(
-                        az, []
-                    ).append(resource)
-
-                for az, subnets in sorted(subnets_by_az.items()):
-
-                    with Cluster(
-                        f"Availability Zone: {az}",
-                        graph_attr={
-                            "labelloc": "t",
-                            "bgcolor": "#F8FAFC",
-                            "color": "#94A3B8",
-                            "style": "dashed",
-                            "margin": "20"
-                        }
-                    ):
-                        for subnet in subnets:
-
-                            is_public = (
-                                get_resource_icon(
-                                    subnet, self.graph
-                                ) == PublicSubnet
-                            )
-
-                            subnet_type = (
-                                "Public Subnet"
-                                if is_public
-                                else "Private Subnet"
-                            )
-
-                            cidr = subnet.properties.get(
-                                "CidrBlock", ""
-                            )
-
-                            with Cluster(
-                                f"{subnet_type}: {subnet.name}\n{cidr}",
-                                graph_attr={
-                                    "labelloc": "t",
-                                    "bgcolor": (
-                                        "#ECFDF5"
-                                        if is_public
-                                        else "#EFF6FF"
-                                    ),
-                                    "color": (
-                                        "#16A34A"
-                                        if is_public
-                                        else "#3B82F6"
-                                    ),
-                                    "style": "rounded",
-                                    "margin": "16"
-                                }
-                            ):
-                                add_node(subnet)
-
-                                for child in resources:
-                                    if child.type == "subnet":
-                                        continue
-
-                                    if child.properties.get(
-                                        "SubnetId"
-                                    ) == subnet.id:
-                                        add_node(child)
-
-                for child in resources:
-                    if child.id in grouped_ids:
-                        continue
-
-                    if child.properties.get("VpcId") == vpc.id:
-                        add_node(child)
-
-                for relationship in self.graph.relationships:
-                    if relationship.source_id != vpc.id:
-                        continue
-
-                    if relationship.type not in (
-                        "contains", "attached_to"
-                    ):
-                        continue
-
-                    for child in resources:
-                        if child.id == relationship.target_id:
-                            add_node(child)
-
-        for resource in resources:
-            if resource.id not in grouped_ids:
-                add_node(resource)
-                
-    def create_edges(self) -> None:
-        for relationship in self.graph.relationships:
-            if relationship.type == "contains":
-                continue
-
-            source = self.nodes.get(relationship.source_id)
-            target = self.nodes.get(relationship.target_id)
-
+        links = Counter()
+        for rel in self.graph.relationships:
+            source = groups.get(rel.source_id)
+            target = groups.get(rel.target_id)
             if source is None or target is None:
                 continue
+            if rel.type == "contains":
+                continue  # Containment is shown by the three hierarchy panels.
+            links[(source, target, rel.type)] += 1
 
-            attributes = EDGE_MAPPING.get(
-                relationship.type, {}
+        # Preserve the existing resource ID index used by regression tests.
+        self.nodes = {key: value for key, value in groups.items() if value != "vpc"}
+        return counts, links, sorted(hierarchy.nodes[key].name for key in hierarchy.regions)
+
+    @staticmethod
+    def _icons(directory):
+        paths = {}
+        for key, source in icon_paths():
+            target = directory / f"{key}.png"
+            shutil.copy2(source, target)
+            paths[key] = escape(target.as_posix(), quote=True)
+        return paths
+
+    @staticmethod
+    def _card(key, count, icons, accent, width):
+        icon = icons.get(ICON_ALIASES.get(key, key), icons["other"])
+        label = escape(LABELS[key])
+        # Short labels for two-column cards.
+        short = {"internet_gateway": "Internet Gateway", "route_table": "Route Table",
+                 "alb": "ALB", "rds": "RDS"}
+        if width < 200:
+            label = escape(short.get(key, label))
+        color = accent if count else "#94A3B8"
+        fill = "#FFFFFF" if count else "#F8FAFC"
+        return (
+            f'<TD WIDTH="{width}" HEIGHT="{ROW_HEIGHT}" BGCOLOR="{fill}" '
+            'COLOR="#CBD5E1" BORDER="1" CELLPADDING="5">'
+            '<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="2">'
+            f'<TR><TD WIDTH="33" HEIGHT="33" FIXEDSIZE="TRUE"><IMG SRC="{icon}" SCALE="TRUE"/></TD>'
+            f'<TD ALIGN="LEFT"><FONT POINT-SIZE="10" COLOR="#334155">{label}</FONT>'
+            f'<BR ALIGN="LEFT"/><FONT POINT-SIZE="17" COLOR="{color}"><B>&#215; {count:,}</B></FONT>'
+            '</TD></TR></TABLE></TD>'
+        )
+
+    def _panel(self, title, subtitle, accent, rows, counts, icons):
+        content = [
+            f'<TR><TD COLSPAN="2" WIDTH="{PANEL_WIDTH}" HEIGHT="40" BGCOLOR="{accent}">'
+            f'<FONT POINT-SIZE="16" COLOR="#FFFFFF"><B>{title}</B></FONT></TD></TR>',
+            f'<TR><TD COLSPAN="2" HEIGHT="27"><FONT POINT-SIZE="11" COLOR="#64748B">'
+            f'{subtitle}</FONT></TD></TR>',
+        ]
+        for row in rows:
+            if len(row) == 1:
+                card = self._card(row[0], counts[row[0]], icons, accent, PANEL_WIDTH - 14)
+                content.append('<TR>' + card.replace('<TD ', '<TD COLSPAN="2" ', 1) + '</TR>')
+            else:
+                content.append('<TR>' + ''.join(
+                    self._card(key, counts[key], icons, accent, (PANEL_WIDTH - 14) // 2)
+                    for key in row
+                ) + '</TR>')
+        return (
+            f'<TABLE BORDER="1" COLOR="#CBD5E1" CELLBORDER="0" CELLSPACING="5" '
+            f'CELLPADDING="0" WIDTH="{PANEL_WIDTH}">' + ''.join(content) + '</TABLE>'
+        )
+
+    @staticmethod
+    def _links_table(links):
+        # One row per grouped relationship type and endpoint pair.
+        # Textual arrows are used here to keep the overview uncluttered.
+        by_type = sorted(links.items(), key=lambda item: (
+            item[0][2], item[0][0], item[0][1]))
+        cells = []
+        for (source, target, kind), count in by_type:
+            style = EDGE_STYLES.get(kind, {})
+            name = escape(style.get("label", kind.replace("_", " ").title()))
+            color = style.get("color", "#64748B")
+            cells.append(
+                '<TD WIDTH="350" HEIGHT="43" BGCOLOR="#FFFFFF" BORDER="1" COLOR="#E2E8F0">'
+                f'<FONT POINT-SIZE="10">{escape(LABELS[source])} &#8594; {escape(LABELS[target])}</FONT>'
+                f'<BR/><FONT POINT-SIZE="11" COLOR="{color}"><B>{name} &#215; {count:,}</B></FONT></TD>'
             )
-
-            source >> Edge(
-                **attributes
-            ) >> target
+        if not cells:
+            cells = ['<TD COLSPAN="3" HEIGHT="43">No non-containment relationships</TD>']
+        else:
+            while len(cells) % 3:
+                cells.append('<TD WIDTH="350" HEIGHT="43"></TD>')
+        rows = ''.join('<TR>' + ''.join(cells[i:i+3]) + '</TR>'
+                       for i in range(0, len(cells), 3))
+        return (
+            '<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="5" CELLPADDING="5">'
+            '<TR><TD COLSPAN="3" ALIGN="LEFT"><FONT POINT-SIZE="14" COLOR="#334155">'
+            '<B>Observed relationships</B></FONT></TD></TR>' + rows + '</TABLE>'
+        )
 
     def generate(self) -> Path:
-        self.output_dir.mkdir(
-            parents=True,
-            exist_ok=True
-        )
-
-        filename = self.output_dir / "architecture"
-        self.nodes = {}
-
-        graph_attr = {
-            "splines": "polyline",
-            "nodesep": "0.8",
-            "ranksep": "1.0",
-            "pad": "0.6",
-            "labelloc": "t",
-            "fontsize": "24",
-            "fontname": "Arial",
-            "fontcolor": "#1E293B",
-            "bgcolor": "white",
-            "dpi": "180",
-            "compound": "true",
-            "newrank": "true"
-        }
-
-        node_attr = {
-            "fontsize": "11",
-            "fontname": "Arial",
-            "fontcolor": "#334155",
-            "width": "1.2",
-            "height": "1.2"
-        }
-
-        with Diagram(
-            "AWS Architecture",
-            filename=str(filename),
-            outformat=self.diagram_format,
-            show=False,
-            direction="BT",
-            graph_attr=graph_attr,
-            node_attr=node_attr
-        ):
-            self.create_nodes()
-            self.create_edges()
-
-        return filename.with_suffix(
-            f".{self.diagram_format}"
-        )
+        self.output_dir.mkdir(parents=True, exist_ok=True)
+        counts, links, regions = self._summarize()
+        with tempfile.TemporaryDirectory(prefix="aws_overview_") as temp:
+            icons = self._icons(Path(temp))
+            region_text = ", ".join(regions[:3]) or "No regions"
+            if len(regions) > 3:
+                region_text += f" +{len(regions) - 3} more"
+            panels = [
+                self._panel(title, escape(region_text) if i == 0 else subtitle,
+                            accent, rows, counts, icons)
+                for i, (title, subtitle, accent, rows) in enumerate(PANELS)
+            ]
+            gap = f'<TD WIDTH="{GAP}" VALIGN="MIDDLE"><FONT COLOR="#64748B" POINT-SIZE="18">&#8594;</FONT></TD>'
+            body = gap.join(f'<TD VALIGN="TOP">{panel}</TD>' for panel in panels)
+            title = (
+                '<TD COLSPAN="5" ALIGN="LEFT" CELLPADDING="12" BGCOLOR="#172B45">'
+                '<FONT POINT-SIZE="24" COLOR="white"><B>AWS Architecture Overview</B></FONT>'
+                f'<BR ALIGN="LEFT"/><FONT POINT-SIZE="12" COLOR="#DBEAFE">'
+                f'{len(self.graph.resources):,} resources  |  '
+                f'{len(self.graph.relationships):,} relationships  |  '
+                f'{counts["region"]:,} region(s)</FONT></TD>'
+            )
+            label = (
+                '<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="10" CELLPADDING="0">'
+                f'<TR>{title}</TR><TR>{body}</TR>'
+                f'<TR><TD COLSPAN="5">{self._links_table(links)}</TD></TR>'
+                '<TR><TD COLSPAN="5" ALIGN="LEFT"><FONT POINT-SIZE="10" COLOR="#64748B">'
+                'Panel arrows show hierarchy. Counts cover the entire inventory. Regions and AZs are logical scopes. '
+                'See architecture.html for detailed topology.</FONT></TD></TR>'
+                '</TABLE>>'
+            )
+            dot = Digraph("overview", engine="dot", graph_attr={
+                "bgcolor": "#F1F5F9", "pad": "0.2", "dpi": "180",
+                "fontname": "Arial",
+            }, node_attr={"shape": "plain", "fontname": "Arial"})
+            dot.node("overview", label=label)
+            output = self.output_dir / f"architecture.{self.diagram_format}"
+            output.write_bytes(dot.pipe(format=self.diagram_format))
+        return output

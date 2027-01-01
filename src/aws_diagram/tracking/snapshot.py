@@ -2,7 +2,7 @@ import json
 from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
-from aws_diagram.utils import json_serializer
+from aws_diagram.utils import json_serializer, save_json
 from aws_diagram.core.models import ArchitectureGraph
 
 
@@ -39,19 +39,7 @@ def create_snapshot(graph: ArchitectureGraph) -> dict:
 def save_snapshot(snapshot: dict, file_path) -> Path:
     """Lưu snapshot thành file JSON."""
 
-    path = Path(file_path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-
-    with path.open("w", encoding="utf-8") as file:
-        json.dump(
-            snapshot,
-            file,
-            ensure_ascii=False,
-            indent=2,
-            default=json_serializer
-        )
-
-    return path
+    return save_json(snapshot, file_path, indent=2)
 
 
 def load_snapshot(file_path) -> dict:

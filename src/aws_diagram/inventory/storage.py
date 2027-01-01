@@ -1,6 +1,9 @@
 from botocore.exceptions import ClientError, BotoCoreError
 from typing import Any
 
+from ..utils import matches_tags
+
+
 class StorageCollector:
     def __init__(self, s3_client, region: str, tags: dict[str, str]) -> None:
         self.s3 = s3_client
@@ -65,11 +68,7 @@ class StorageCollector:
             raise
 
     def matches_tags(self, bucket_tags: dict[str, str]) -> bool:
-        for key, value in self.tags.items():
-            if bucket_tags.get(key) != value:
-                return False
-
-        return True
+        return matches_tags(bucket_tags, self.tags)
 
     def get_bucket_versioning(self, bucket_name: str) -> str:
         response = self.s3.get_bucket_versioning(Bucket=bucket_name)

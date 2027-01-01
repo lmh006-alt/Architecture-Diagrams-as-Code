@@ -2,6 +2,8 @@ from typing import Any
 
 from botocore.exceptions import ClientError, BotoCoreError
 
+from ..utils import matches_tags, select_fields
+
 
 class ComputeCollector:
 
@@ -51,13 +53,7 @@ class ComputeCollector:
             for key, value in tags.items()
         ]
 
-    def select_fields(self, resource, fields):
-
-        return {
-            key: resource[key]
-            for key in fields
-            if key in resource
-        }
+    select_fields = staticmethod(select_fields)
 
     def collect_instances(self) -> list[dict[str, Any]]:
         """Thu thap EC2 Instance theo Tags."""
@@ -124,10 +120,7 @@ class ComputeCollector:
                         for tag in resource.get("Tags", [])
                     }
 
-                    if not all(
-                        function_tags.get(key) == value
-                        for key, value in self.tags.items()
-                    ):
+                    if not matches_tags(function_tags, self.tags):
                         continue
 
                     function = (

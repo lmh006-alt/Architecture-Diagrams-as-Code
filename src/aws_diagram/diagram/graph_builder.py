@@ -34,6 +34,10 @@ class GraphBuilder:
         if relationship not in self.relationships:
             self.relationships.append(relationship)
 
+    def _add_containment(self, parent_id: str | None, resource: Resource) -> None:
+        if parent_id:
+            self.add_relationship(parent_id, resource.id, "contains")
+
     def build_vpc_relationships(self) -> None:
 
         for resource in self.resources:
@@ -42,12 +46,7 @@ class GraphBuilder:
 
                 vpc_id = resource.properties.get("VpcId")
 
-                if vpc_id:
-                    self.add_relationship(
-                        vpc_id,
-                        resource.id,
-                        "contains"
-                    )
+                self._add_containment(vpc_id, resource)
 
             elif resource.type == "internet_gateway":
 
@@ -146,19 +145,9 @@ class GraphBuilder:
                 vpc_id = properties.get("VpcId")
                 subnet_id = properties.get("SubnetId")
 
-                if vpc_id:
-                    self.add_relationship(
-                        vpc_id,
-                        resource.id,
-                        "contains"
-                    )
+                self._add_containment(vpc_id, resource)
 
-                if subnet_id:
-                    self.add_relationship(
-                        subnet_id,
-                        resource.id,
-                        "contains"
-                    )
+                self._add_containment(subnet_id, resource)
 
             elif resource.type == "lambda":
 
@@ -166,12 +155,7 @@ class GraphBuilder:
 
                 vpc_id = vpc_config.get("VpcId")
 
-                if vpc_id:
-                    self.add_relationship(
-                        vpc_id,
-                        resource.id,
-                        "contains"
-                    )
+                self._add_containment(vpc_id, resource)
 
                 for subnet_id in vpc_config.get("SubnetIds", []):
 
@@ -192,12 +176,7 @@ class GraphBuilder:
 
             vpc_id = properties.get("VpcId")
 
-            if vpc_id:
-                self.add_relationship(
-                    vpc_id,
-                    resource.id,
-                    "contains"
-                )
+            self._add_containment(vpc_id, resource)
 
             for zone in properties.get("AvailabilityZones", []):
 
@@ -244,12 +223,7 @@ class GraphBuilder:
 
             vpc_id = subnet_group.get("VpcId")
 
-            if vpc_id:
-                self.add_relationship(
-                    vpc_id,
-                    resource.id,
-                    "contains"
-                )
+            self._add_containment(vpc_id, resource)
 
             for subnet in subnet_group.get("Subnets", []):
 
@@ -266,12 +240,10 @@ class GraphBuilder:
 
         self.relationships = []
 
-        # Week 1
         self.build_vpc_relationships()
         self.build_subnet_relationships()
         self.build_route_relationships()
 
-        # Week 2
         self.build_compute_relationships()
         self.build_load_balancer_relationships()
         self.build_database_relationships()

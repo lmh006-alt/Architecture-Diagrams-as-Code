@@ -2,6 +2,8 @@ from typing import Any
 
 from botocore.exceptions import ClientError, BotoCoreError
 
+from ..utils import matches_tags, select_fields
+
 
 class DatabaseCollector:
 
@@ -58,20 +60,11 @@ class DatabaseCollector:
                     }
 
                     # Kiem tra Tags cua du an
-                    matched = all(
-                        database_tags.get(key) == value
-                        for key, value in self.tags.items()
-                    )
-
-                    if not matched:
+                    if not matches_tags(database_tags, self.tags):
                         continue
 
                     # Chi giu cac thuoc tinh can thiet
-                    selected = {
-                        key: database[key]
-                        for key in self.RDS_FIELDS
-                        if key in database
-                    }
+                    selected = select_fields(database, self.RDS_FIELDS)
 
                     selected["Tags"] = database_tags
 

@@ -2,6 +2,8 @@ from typing import Any
 
 from botocore.exceptions import ClientError, BotoCoreError
 
+from ..utils import matches_tags, select_fields
+
 
 class LoadBalancerCollector:
 
@@ -39,13 +41,7 @@ class LoadBalancerCollector:
         self.elbv2 = elbv2_client
         self.tags = tags
 
-    def select_fields(self, resource, fields):
-
-        return {
-            key: resource[key]
-            for key in fields
-            if key in resource
-        }
+    select_fields = staticmethod(select_fields)
 
     def collect_load_balancers(self) -> list[dict[str, Any]]:
         """Thu thap Application Load Balancer theo Tags."""
@@ -83,12 +79,7 @@ class LoadBalancerCollector:
                             alb_tags[tag["Key"]] = tag["Value"]
 
                     # Kiem tra Tags cua du an
-                    matched = all(
-                        alb_tags.get(key) == value
-                        for key, value in self.tags.items()
-                    )
-
-                    if not matched:
+                    if not matches_tags(alb_tags, self.tags):
                         continue
 
                     # Thu thap Target Groups
